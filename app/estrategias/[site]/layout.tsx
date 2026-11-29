@@ -12,7 +12,7 @@ const text = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400", "700"],
 
 type Props = { params: Promise<{ site: string }> };
 
-const describe = (name: string) => `${name}: las estrategias que seguimos cuando hacemos las cosas mal, y la voz sagrada que resuelve cada una.`;
+const describe = (name: string) => `${name}: guía de solución para los enemigos estratégicos de la vida cotidiana.`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const site = await strategySite(params);
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: { title: site.name, description: describe(site.name), siteName: site.name, locale: "es_AR", type: "website", url: "/" },
   };
 }
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#faf9f7" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0c0c0e" };
 
 export default async function StrategySiteLayout({ children, params }: Props & { children: React.ReactNode }) {
   const site = await strategySite(params);

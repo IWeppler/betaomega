@@ -233,6 +233,17 @@ export function sortStrategies<T extends Pick<Strategy, "name" | "severity" | "p
   });
 }
 
+const plainText = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * What the public search looks in: the name and the start of the description, without accents or capitals. Cut to `max` characters so the
+ * home page does not carry every description whole.
+ */
+export const searchKeyOf = (strategy: Pick<Strategy, "name" | "description">, max = 600) => plainText(`${strategy.name} ${strategy.description}`).slice(0, max);
+
+/** Whether a search key holds every word of the query, in any order. An empty query matches everything. */
+export const matchesQuery = (key: string, query: string) => plainText(query).split(" ").filter(Boolean).every(word => key.includes(word));
+
 /** A new strategy for the panel's form. */
 export const blankStrategy = (id: string): Strategy => ({ id, slug: "", name: "", severity: "leve", description: "", examples: [], solutions: [], published: false });
 

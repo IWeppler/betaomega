@@ -14,7 +14,7 @@ export function StrategyDetail({ strategy, solutions, solutionSite }: {
   const paragraphs = strategy.description.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
   return <article className="mx-auto grid max-w-5xl gap-10 px-4 pt-6 pb-16 sm:px-6">
     <Link href="/" className="inline-flex items-center gap-1.5 justify-self-start font-semibold text-muted underline underline-offset-4 hover:text-ink">
-      <ArrowLeft size={18} aria-hidden="true" />Todas las estrategias
+      <ArrowLeft size={18} aria-hidden="true" />Todos los enemigos
     </Link>
     <header className="grid gap-4">
       <SeverityBadge severity={strategy.severity} className="justify-self-start" />
@@ -39,12 +39,12 @@ export function StrategyDetail({ strategy, solutions, solutionSite }: {
           </li>)}
         </ol>
       </section>}
-      {solutions.length > 0 && solutionSite && <section className="grid gap-4 rounded-card bg-ink p-6 text-bg sm:p-8" aria-labelledby="strategy-solution">
-        <h2 id="strategy-solution" className="m-0 text-sm font-bold tracking-widest uppercase opacity-80">{solutions.length === 1 ? "La solución" : "Las soluciones"}</h2>
-        <p className="m-0 opacity-80">{solutions.length === 1 ? "Una voz sagrada" : "Voces sagradas"} de {solutionSite.name}.</p>
+      {solutions.length > 0 && solutionSite && <section className="grid gap-4 border border-line bg-surface p-6 text-ink sm:p-8" aria-labelledby="strategy-solution">
+        <h2 id="strategy-solution" className="m-0 text-sm font-bold tracking-widest uppercase opacity-80">{solutions.length === 1 ? "Solución" : "Soluciones"}</h2>
+        <p className="m-0 text-muted">{solutions.length === 1 ? "Salmo" : "Salmos"} en {solutionSite.name}.</p>
         <ul className="m-0 grid list-none gap-3 p-0">
           {solutions.map(solution => <li key={solution.id}>
-            <a href={`${solutionSite.url}/${solution.slug}`} className="inline-flex min-h-control items-center gap-2 rounded-full bg-accent px-5 font-semibold text-accent-ink no-underline hover:bg-accent-hover">
+            <a href={`${solutionSite.url}/${solution.slug}`} className="inline-flex min-h-control items-center gap-2 bg-accent px-5 font-semibold text-accent-ink no-underline hover:bg-accent-hover">
               {solution.name}<ArrowUpRight size={18} aria-hidden="true" />
             </a>
           </li>)}

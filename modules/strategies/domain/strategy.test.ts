@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blankStrategy, bySeverity, cleanStrategyList, excerptOf, psalmOf, sortStrategies, publishedStrategies, solutionsOf, stampPublished, StrategyValidationError, withoutStrategy, withStrategy, type Strategy } from "./strategy.ts";
+import { blankStrategy, bySeverity, cleanStrategyList, excerptOf, matchesQuery, searchKeyOf, psalmOf, sortStrategies, publishedStrategies, solutionsOf, stampPublished, StrategyValidationError, withoutStrategy, withStrategy, type Strategy } from "./strategy.ts";
 
 const cover = "/api/images/katawmgil/0b4b2b7e-1d9a-4c3e-9a51-6c2f0e4d8a11.webp";
 const hover = "/api/images/katawmgil/8f1d2c3b-4a5e-4f60-8b7c-9d0e1f2a3b4c.webp";
@@ -122,4 +122,13 @@ test("una estrategia puede tener varias soluciones, sin repetir, y una guardada 
   const old = { ...complete(), solutions: undefined, solution: "v1" };
   assert.deepEqual(list(old).strategies[0].solutions, ["v1"]);
   assert.throws(() => list(complete({ solutions: Array.from({ length: 11 }, (_, n) => `v${n}`) })), /hasta 10 soluciones/);
+});
+
+test("el buscador encuentra por nombre o descripción sin tildes, con todas las palabras", () => {
+  const key = searchKeyOf({ name: "Zándalo", description: "Multiplica tareas secundarias cuando tenés otra prioridad." });
+  assert.ok(matchesQuery(key, "zandalo"));
+  assert.ok(matchesQuery(key, "TAREAS  prioridad"));
+  assert.ok(!matchesQuery(key, "tareas dinero"));
+  assert.ok(matchesQuery(key, "  "));
+  assert.equal(searchKeyOf({ name: "A", description: "b".repeat(1000) }).length, 600);
 });
