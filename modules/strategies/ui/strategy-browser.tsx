@@ -20,17 +20,18 @@ export function StrategyBrowser({ strategies }: { strategies: StrategyCardData[]
   ];
   return <div className="grid gap-6">
     <div className="grid gap-4">
-      <search className="relative max-w-xl">
+      <search className="relative">
         <label htmlFor="strategy-search" className="sr-only">Buscar un enemigo</label>
         <Search size={20} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input id="strategy-search" type="search" value={query} onChange={event => setQuery(event.target.value)} autoComplete="off" placeholder="Buscar un enemigo"
-          className="min-h-12 w-full border border-line-strong bg-surface py-2 pr-12 pl-12 text-ink placeholder:text-muted focus:border-accent-text [&::-webkit-search-cancel-button]:hidden" />
+          className="min-h-14 w-full border border-line-strong bg-surface py-2 pr-12 pl-12 text-ink placeholder:text-muted focus:border-accent-text [&::-webkit-search-cancel-button]:hidden" />
         {query && <button type="button" onClick={() => setQuery("")} aria-label="Borrar la búsqueda"
           className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center text-muted hover:text-ink"><X size={18} aria-hidden="true" /></button>}
       </search>
-      <div role="group" aria-label="Filtrar por dificultad" className="flex flex-wrap gap-2">
+      {/* On a phone the filters are one row that scrolls sideways to the screen's edges; from sm up they wrap, centred. */}
+      <div role="group" aria-label="Filtrar por dificultad" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
         {options.map(option => <button key={option.label} type="button" aria-pressed={severity === option.value} onClick={() => setSeverity(option.value)}
-          className="inline-flex min-h-control items-center gap-2 rounded-full border border-line-strong bg-surface px-4 font-semibold text-ink transition-colors duration-150 hover:bg-sunken aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg">
+          className="inline-flex min-h-control shrink-0 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 font-semibold text-ink transition-colors duration-150 hover:bg-sunken aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg">
           {option.label}<span className="text-sm opacity-70 tabular-nums">{option.count}</span>
         </button>)}
       </div>

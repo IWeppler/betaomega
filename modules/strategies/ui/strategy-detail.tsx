@@ -1,11 +1,11 @@
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import type { Solution, Strategy } from "../domain/strategy";
+import { PictureSlider } from "./picture-slider";
 import { SeverityBadge } from "./severity-badge";
 
 /**
- * The page of one strategy: both pictures side by side, its severity, description and examples, and last the voces sagradas that solve it,
+ * The page of one strategy: both pictures (side by side, or a slide on a phone), its severity, description and examples, and last the voces sagradas that solve it,
  * on their own site. Only published ones are linked; without any, the closing block is left out instead of linking nowhere.
  */
 export function StrategyDetail({ strategy, solutions, solutionSite }: {
@@ -20,11 +20,7 @@ export function StrategyDetail({ strategy, solutions, solutionSite }: {
       <SeverityBadge severity={strategy.severity} className="justify-self-start" />
       <h1 className="m-0 font-display text-5xl/none font-bold text-balance text-ink sm:text-7xl/none">{strategy.name}</h1>
     </header>
-    <div className="grid gap-3 sm:grid-cols-2">
-      {[strategy.cover, strategy.hover].filter((src): src is string => Boolean(src)).map((src, n) => <span key={src} className="relative block aspect-4/5 overflow-hidden rounded-card bg-sunken">
-        <Image src={src} alt="" fill sizes="(max-width: 640px) 100vw, 500px" unoptimized priority={n === 0} className="object-cover" />
-      </span>)}
-    </div>
+    <PictureSlider pictures={[strategy.cover, strategy.hover].filter((src): src is string => Boolean(src))} />
     <div className="grid max-w-3xl gap-10">
       <section className="grid gap-4" aria-labelledby="strategy-description">
         <h2 id="strategy-description" className="m-0 font-display text-3xl font-bold text-ink">Descripción</h2>

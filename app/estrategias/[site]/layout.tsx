@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Atkinson_Hyperlegible, Space_Grotesk } from "next/font/google";
 import { SiteFrame } from "@/modules/strategies/ui/public";
-import { strategySite } from "./public-data";
+import { strategyIcon, strategySite } from "./public-data";
 import "@/app/globals.css";
 
 // Space Grotesk for the names, with a mechanical air that suits algorithms; Atkinson Hyperlegible for reading.
@@ -22,6 +22,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { default: site.name, template: `%s | ${site.name}` },
     description: describe(site.name),
     alternates: { canonical: "/" },
+    manifest: "/manifest.webmanifest",
+    icons: { icon: [{ url: strategyIcon(32), sizes: "32x32", type: "image/png" }, { url: strategyIcon(192), sizes: "192x192", type: "image/png" }], apple: strategyIcon(180) },
+    appleWebApp: { capable: true, title: site.name, statusBarStyle: "black" },
     openGraph: { title: site.name, description: describe(site.name), siteName: site.name, locale: "es_AR", type: "website", url: "/" },
   };
 }

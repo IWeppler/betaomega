@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { buttonClass } from "./controls";
-import { InstallApp } from "./install-app";
+import { InstallApp } from "@/shared/ui/install-app";
 import { reservePath } from "./site-parts";
 
 const links = [
