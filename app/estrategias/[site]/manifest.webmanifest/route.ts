@@ -16,9 +16,9 @@ export async function GET(_request: Request, context: { params: Promise<{ site: 
     background_color: "#0c0c0e",
     theme_color: "#0c0c0e",
     icons: [
-      { src: strategyIcon(192), sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: strategyIcon(512), sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: strategyIcon(512), sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: strategyIcon(site, 192), sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: strategyIcon(site, 512), sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: strategyIcon(site, 512, true), sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
   return new Response(JSON.stringify(manifest), { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=3600" } });

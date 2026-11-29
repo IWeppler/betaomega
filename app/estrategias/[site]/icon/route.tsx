@@ -1,14 +1,16 @@
 import { ImageResponse } from "next/og";
-import { askedIconSize } from "@/shared/lib/static-icons";
-import { strategySite } from "../public-data";
+import { askedIconSize, redirectToStatic } from "@/shared/lib/static-icons";
+import { strategyIcon, strategySite } from "../public-data";
 
-// Tab, home-screen and installed-app icon of a strategy site: its initial in white on the dark ground with a bar of the accent. A stand-in
-// until the site has a logo (then it gets pre-rendered files in public/icons/, like the other sites). The square fills the whole icon, so it
-// also serves as the maskable one for Android and as Apple's. ?size= 32, 64 (default), 180, 192, 512.
+// Tab, home-screen and installed-app icon of a strategy site. One with a logo (options.icon, pre-rendered into public/icons/) redirects there;
+// the others get their initial in white on the dark ground with a bar of the accent. That square fills the whole icon, so it also serves as
+// the maskable one for Android and as Apple's. ?size= 32, 64 (default), 180, 192, 512.
 export async function GET(request: Request, context: { params: Promise<{ site: string }> }) {
   const site = await strategySite(context.params);
   if (!site) return new Response("No encontrado", { status: 404 });
   const size = askedIconSize(new URL(request.url).searchParams.get("size"));
+  const prerendered = strategyIcon(site, size);
+  if (!prerendered.startsWith("/icon?")) return redirectToStatic(prerendered);
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#0c0c0e", color: "#f4f4f5", fontSize: size * 0.56, fontWeight: 700, lineHeight: 1 }}>
       {site.name.slice(0, 1).toUpperCase()}

@@ -25,9 +25,12 @@ export type Strategy = {
   description: string;
   /** One example per item. */
   examples: string[];
+  /** The solution told in words, optional. The public page shows it above the links to the voces sagradas. */
+  solutionText: string;
   /**
    * Ids of the voces sagradas of the solution site (Yakuchil) that answer it, in the book's order. Only ids: the names and addresses are read
-   * from that site. Documents saved before there could be several have a single `solution`, which cleanStrategyList turns into this list.
+   * from that site. Optional, like the text. Documents saved before there could be several have a single `solution`, which
+   * cleanStrategyList turns into this list.
    */
   solutions: string[];
   published: boolean;
@@ -47,6 +50,7 @@ const maxDescription = 20000;
 const maxExamples = 30;
 const maxExample = 1000;
 const maxSolutions = 10;
+const maxSolutionText = 5000;
 const imagePrefix = "/api/images/";
 // The same shapes as the upload route gives (lib/images.ts): <uuid>.<ext>, at the root or under the site's folder.
 const imagePattern = /^\/api\/images\/(?:[a-z0-9-]+\/)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|webp)$/;
@@ -117,18 +121,18 @@ function cleanStrategy(value: unknown): Strategy {
     severity: data.severity as Severity,
     description: text(data.description, "La descripción", maxDescription),
     examples: cleanExamples(data.examples),
+    solutionText: text(data.solutionText, "El texto de la solución", maxSolutionText),
     solutions,
     published: data.published === true,
     ...(typeof data.publishedAt === "string" && !Number.isNaN(Date.parse(data.publishedAt)) ? { publishedAt: new Date(data.publishedAt).toISOString() } : {}),
   };
-  // A draft may be incomplete; a published one shows every part on the public site.
+  // A draft may be incomplete; a published one shows every part on the public site. The solution, text and links alike, is optional.
   if (strategy.published) {
     const missing = [
       !cover && "la imagen de portada",
       !hover && "la imagen al pasar el puntero",
       !strategy.description && "la descripción",
       !strategy.examples.length && "al menos un ejemplo",
-      !solutions.length && "al menos una solución",
     ].filter(Boolean);
     if (missing.length) fail(`Para publicar ${name}, completá ${listOf(missing as string[])}.`);
   }
@@ -245,7 +249,7 @@ export const searchKeyOf = (strategy: Pick<Strategy, "name" | "description">, ma
 export const matchesQuery = (key: string, query: string) => plainText(query).split(" ").filter(Boolean).every(word => key.includes(word));
 
 /** A new strategy for the panel's form. */
-export const blankStrategy = (id: string): Strategy => ({ id, slug: "", name: "", severity: "leve", description: "", examples: [], solutions: [], published: false });
+export const blankStrategy = (id: string): Strategy => ({ id, slug: "", name: "", severity: "leve", description: "", examples: [], solutionText: "", solutions: [], published: false });
 
 /** The list with one strategy put in place of the one with its id, or added at the front when it is new. */
 export function withStrategy(list: StrategyList, strategy: Strategy): StrategyList {

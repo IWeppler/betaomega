@@ -35,6 +35,12 @@ export type StrategySiteOptions = {
   accent: string;
   /** Id of the product site whose voces sagradas are the solutions (Yakuchil). */
   solutionSite: string;
+  /** Icon files in public/, pre-rendered by scripts/generate-icons.mjs. Without them, /icon draws the site's initial. */
+  icon?: { any: string; maskable: string };
+  /** Social card in public/, 1200 × 630. Without it, the pages share no image. */
+  og?: string;
+  /** Picture in public/ behind every page, with parallax (modules/strategies/ui/parallax-backdrop.tsx). Without it, the ground is plain. */
+  backdrop?: string;
 };
 export type Site = {
   id: string;

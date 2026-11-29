@@ -2476,8 +2476,20 @@ update public.sites set panel_icon = '/icons/yakuchil-icon-64.png' where id = 'y
 -- The list lives in the app_data document `strategies:katawmgil`, so no table is needed. Born inactive, like Fropexio: the panel manages it and
 -- the public cannot reach it until `update public.sites set active = true where id = 'katawmgil';`. Left out of lib/sites.ts on purpose.
 insert into public.sites (id, kind, name, url, catalog_key, panel_icon, options, active, position) values
-  ('katawmgil', 'estrategias', 'Katawmgil', 'https://katawmgil.vercel.app', null, null, '{"accent":"#4338ca","solutionSite":"yakuchil"}', false, 5)
+  ('katawmgil', 'estrategias', 'Katawmgil', 'https://katawmgil.vercel.app', null, '/icons/katawmgil-icon-64.png',
+    '{"accent":"#4338ca","solutionSite":"yakuchil","icon":{"any":"/katawmgil-icon.png","maskable":"/katawmgil-icon-maskable.png"},"og":"/icons/katawmgil-og.jpg","backdrop":"/zakiel.jpeg"}', false, 5)
 on conflict (id) do nothing;
 insert into public.site_domains (domain, site_id) values
   ('katawmgil.vercel.app', 'katawmgil'), ('katawmgil.localhost', 'katawmgil')
 on conflict (domain) do nothing;
+
+-- Katawmgil's logo (public/zakiel-logo.jpeg) as tab and app icon, as social card and in the panel's site switcher, and its picture without
+-- the title (public/zakiel.jpeg) behind every page, with parallax. Already-created databases: only adds what is missing, so an icon, card or
+-- backdrop chosen later is kept.
+update public.sites set options = jsonb_build_object(
+    'icon', jsonb_build_object('any', '/katawmgil-icon.png', 'maskable', '/katawmgil-icon-maskable.png'),
+    'og', '/icons/katawmgil-og.jpg',
+    'backdrop', '/zakiel.jpeg'
+  ) || options
+  where id = 'katawmgil';
+update public.sites set panel_icon = '/icons/katawmgil-icon-64.png' where id = 'katawmgil' and panel_icon is null;

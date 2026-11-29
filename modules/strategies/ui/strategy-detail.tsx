@@ -5,13 +5,16 @@ import { PictureSlider } from "./picture-slider";
 import { SeverityBadge } from "./severity-badge";
 
 /**
- * The page of one strategy: both pictures (side by side, or a slide on a phone), its severity, description and examples, and last the voces sagradas that solve it,
- * on their own site. Only published ones are linked; without any, the closing block is left out instead of linking nowhere.
+ * The page of one strategy: both pictures (side by side, or a slide on a phone), its severity, description and examples, and last its
+ * solution: the text, then the voces sagradas that solve it, on their own site. Both are optional and only published voices are linked; with
+ * neither, the closing block is left out.
  */
 export function StrategyDetail({ strategy, solutions, solutionSite }: {
   strategy: Strategy; solutions: Solution[]; solutionSite: { name: string; url: string } | null;
 }) {
   const paragraphs = strategy.description.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
+  const solutionParagraphs = strategy.solutionText.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
+  const links = solutionSite ? solutions : [];
   return <article className="mx-auto grid max-w-5xl gap-10 px-4 pt-6 pb-16 sm:px-6">
     <Link href="/" className="inline-flex items-center gap-1.5 justify-self-start font-semibold text-muted underline underline-offset-4 hover:text-ink">
       <ArrowLeft size={18} aria-hidden="true" />Todos los enemigos
@@ -35,16 +38,19 @@ export function StrategyDetail({ strategy, solutions, solutionSite }: {
           </li>)}
         </ol>
       </section>}
-      {solutions.length > 0 && solutionSite && <section className="grid gap-4 border border-line bg-surface p-6 text-ink sm:p-8" aria-labelledby="strategy-solution">
-        <h2 id="strategy-solution" className="m-0 text-sm font-bold tracking-widest uppercase opacity-80">{solutions.length === 1 ? "Solución" : "Soluciones"}</h2>
-        <p className="m-0 text-muted">{solutions.length === 1 ? "Salmo" : "Salmos"} en {solutionSite.name}.</p>
-        <ul className="m-0 grid list-none gap-3 p-0">
-          {solutions.map(solution => <li key={solution.id}>
-            <a href={`${solutionSite.url}/${solution.slug}`} className="inline-flex min-h-control items-center gap-2 bg-accent px-5 font-semibold text-accent-ink no-underline hover:bg-accent-hover">
-              {solution.name}<ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-          </li>)}
-        </ul>
+      {(solutionParagraphs.length > 0 || links.length > 0) && <section className="grid gap-4 border border-line bg-surface p-6 text-ink sm:p-8" aria-labelledby="strategy-solution">
+        <h2 id="strategy-solution" className="m-0 text-sm font-bold tracking-widest uppercase opacity-80">Solución</h2>
+        {solutionParagraphs.map(text => <p key={text} className="m-0 text-lg/relaxed whitespace-pre-line text-ink">{text}</p>)}
+        {solutionSite && links.length > 0 && <div className="grid gap-3">
+          <p className="m-0 text-muted">{links.length === 1 ? "Salmo" : "Salmos"} en {solutionSite.name}.</p>
+          <ul className="m-0 grid list-none gap-3 p-0">
+            {links.map(solution => <li key={solution.id}>
+              <a href={`${solutionSite.url}/${solution.slug}`} className="inline-flex min-h-control items-center gap-2 bg-accent px-5 font-semibold text-accent-ink no-underline hover:bg-accent-hover">
+                {solution.name}<ArrowUpRight size={18} aria-hidden="true" />
+              </a>
+            </li>)}
+          </ul>
+        </div>}
       </section>}
     </div>
   </article>;

@@ -14,8 +14,8 @@ export function StrategiesSummary() {
   const listHref = `/${site.id}/estrategias`;
   const published = list?.strategies.filter(s => s.published) ?? [];
   const drafts = (list?.strategies.length ?? 0) - published.length;
-  // Published, but none of its voices is published in Yakuchil: the site shows it without a solution.
-  const orphans = solutions ? published.filter(s => !solutionsOf(s, solutions.solutions).some(v => v.published)).length : 0;
+  // Published and linked to voices, but none of them is published in Yakuchil: the site shows it without those links. One with no link is fine.
+  const orphans = solutions ? published.filter(s => s.solutions.length > 0 && !solutionsOf(s, solutions.solutions).some(v => v.published)).length : 0;
   const stats = [
     { label: "Publicadas", value: published.length, note: "Se ven en el sitio" },
     { label: "Borradores", value: drafts, note: "Solo en el panel" },
@@ -23,7 +23,7 @@ export function StrategiesSummary() {
   ];
   const issues = [
     drafts > 0 && `${drafts === 1 ? "Una estrategia está" : `${drafts} estrategias están`} en borrador.`,
-    orphans > 0 && `${orphans === 1 ? "Una estrategia publicada apunta" : `${orphans} estrategias publicadas apuntan`} solo a voces sagradas que no están publicadas: no muestran su solución.`,
+    orphans > 0 && `${orphans === 1 ? "Una estrategia publicada apunta" : `${orphans} estrategias publicadas apuntan`} solo a voces sagradas que no están publicadas: no muestran ese link.`,
   ].filter((issue): issue is string => Boolean(issue));
   return <>
     <PageHeader title="Resumen" description="Las estrategias del sitio y lo que conviene revisar." />

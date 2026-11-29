@@ -6,7 +6,7 @@ const cover = "/api/images/katawmgil/0b4b2b7e-1d9a-4c3e-9a51-6c2f0e4d8a11.webp";
 const hover = "/api/images/katawmgil/8f1d2c3b-4a5e-4f60-8b7c-9d0e1f2a3b4c.webp";
 const complete = (over: Partial<Strategy> = {}): Strategy => ({
   id: "a", slug: "", name: "Postergar", cover, hover, severity: "media",
-  description: "Se pospone lo importante.", examples: ["Estudiar la noche anterior"], solutions: ["voz-1"], published: true, ...over,
+  description: "Se pospone lo importante.", examples: ["Estudiar la noche anterior"], solutionText: "", solutions: ["voz-1"], published: true, ...over,
 });
 const list = (...strategies: unknown[]) => cleanStrategyList({ revision: 0, strategies });
 
@@ -25,9 +25,20 @@ test("una dirección ya guardada se conserva aunque cambie el nombre", () => {
   assert.equal(list(complete({ slug: "postergar", name: "Postergar siempre" })).strategies[0].slug, "postergar");
 });
 
-test("para publicar hacen falta las dos imágenes, las descripciones, un ejemplo y la solución", () => {
-  assert.throws(() => list(complete({ hover: undefined, examples: [], solutions: [] })), (error: Error) =>
-    error instanceof StrategyValidationError && /imagen al pasar el puntero, al menos un ejemplo y al menos una solución/.test(error.message));
+test("para publicar hacen falta las dos imágenes, la descripción y un ejemplo", () => {
+  assert.throws(() => list(complete({ hover: undefined, examples: [] })), (error: Error) =>
+    error instanceof StrategyValidationError && /imagen al pasar el puntero y al menos un ejemplo\.$/.test(error.message));
+});
+
+test("la solución tiene texto y link, los dos opcionales, y una guardada antes del texto se lee con el texto vacío", () => {
+  const [bare] = list(complete({ solutionText: "", solutions: [] })).strategies;
+  assert.equal(bare.published, true);
+  const [textOnly] = list(complete({ solutionText: "  Hacerlo hoy.  ", solutions: [] })).strategies;
+  assert.equal(textOnly.solutionText, "Hacerlo hoy.");
+  const old: Record<string, unknown> = { ...complete() };
+  delete old.solutionText;
+  assert.equal(list(old).strategies[0].solutionText, "");
+  assert.throws(() => list(complete({ solutionText: "a".repeat(5001) })), /texto de la solución es demasiado largo/);
 });
 
 test("la tarjeta muestra el comienzo de la descripción, cortado en una palabra", () => {

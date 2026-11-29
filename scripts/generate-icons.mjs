@@ -3,7 +3,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
-import { iconSizes, iconSources, nekurelOgImage, staticIcon, yakuchilOgImage } from "../shared/lib/static-icons.ts";
+import { iconSizes, iconSources, katawmgilOgImage, nekurelOgImage, staticIcon, yakuchilOgImage } from "../shared/lib/static-icons.ts";
 
 const root = join(import.meta.dirname, "..", "public");
 const NEKUREL_GREEN = "#102b20";
@@ -24,26 +24,34 @@ async function nekurelOg() {
   return jpeg(sharp({ create: { width: 1200, height: 630, channels: 3, background: NEKUREL_GREEN } }).composite([{ input: logo, gravity: "center" }]));
 }
 
-// Yakuchil's logo is a 900 × 1600 poster: the emblem in its glowing halo on top, the name and the motto below.
-const YAKUCHIL_LOGO = join(root, "yakuchil-logo.jpeg");
-/** The emblem cut out of the poster. `maskable` takes more of the halo around it, so Android's shapes never clip the emblem. */
-const YAKUCHIL_EMBLEM = { any: { left: 150, top: 100, width: 600, height: 600 }, maskable: { left: 100, top: 60, width: 700, height: 700 } };
+// Yakuchil's and Katawmgil's logos are posters: an emblem on top, the name below. The icons cut the emblem out; `maskable` takes more of
+// the ground around it, so Android's shapes never clip it.
+const posters = {
+  // 900 × 1600: the emblem in its glowing halo.
+  yakuchil: { file: join(root, "yakuchil-logo.jpeg"), any: { left: 150, top: 100, width: 600, height: 600 }, maskable: { left: 100, top: 60, width: 700, height: 700 } },
+  // 1086 × 1448: the face behind the golden mask.
+  katawmgil: { file: join(root, "zakiel-logo.jpeg"), any: { left: 330, top: 120, width: 660, height: 660 }, maskable: { left: 250, top: 60, width: 800, height: 800 } },
+};
 
-async function yakuchilIcon(size, maskable) {
-  const emblem = sharp(YAKUCHIL_LOGO).extract(maskable ? YAKUCHIL_EMBLEM.maskable : YAKUCHIL_EMBLEM.any).resize(size, size);
+async function posterIcon(poster, size, maskable) {
+  const emblem = sharp(poster.file).extract(maskable ? poster.maskable : poster.any).resize(size, size);
   if (maskable) return png(emblem);
   const corners = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${Math.round(size * 0.22)}"/></svg>`);
   return png(sharp(await emblem.toBuffer()).composite([{ input: corners, blend: "dest-in" }]));
 }
 
 /** The whole poster, centred on a blurred and darkened copy of itself that fills the 1200 × 630 card. */
-async function yakuchilOg() {
-  const backdrop = await sharp(YAKUCHIL_LOGO).resize(1200, 630, { fit: "cover" }).blur(40).modulate({ brightness: 0.45 }).toBuffer();
-  const poster = await sharp(YAKUCHIL_LOGO).resize({ height: 630 }).toBuffer();
-  return jpeg(sharp(backdrop).composite([{ input: poster, gravity: "center" }]));
+async function posterOg(poster) {
+  const backdrop = await sharp(poster.file).resize(1200, 630, { fit: "cover" }).blur(40).modulate({ brightness: 0.45 }).toBuffer();
+  const front = await sharp(poster.file).resize({ height: 630 }).toBuffer();
+  return jpeg(sharp(backdrop).composite([{ input: front, gravity: "center" }]));
 }
 
-const composed = { "/nekurel-app-icon": nekurelIcon, "/yakuchil-icon": yakuchilIcon };
+const composed = {
+  "/nekurel-app-icon": nekurelIcon,
+  "/yakuchil-icon": (size, maskable) => posterIcon(posters.yakuchil, size, maskable),
+  "/katawmgil-icon": (size, maskable) => posterIcon(posters.katawmgil, size, maskable),
+};
 
 await mkdir(join(root, "icons"), { recursive: true });
 for (const source of iconSources) {
@@ -54,5 +62,6 @@ for (const source of iconSources) {
   }
 }
 await (await nekurelOg()).toFile(join(root, nekurelOgImage));
-await (await yakuchilOg()).toFile(join(root, yakuchilOgImage));
-console.log(`${iconSources.length * iconSizes.length + 2} images in public/icons/`);
+await (await posterOg(posters.yakuchil)).toFile(join(root, yakuchilOgImage));
+await (await posterOg(posters.katawmgil)).toFile(join(root, katawmgilOgImage));
+console.log(`${iconSources.length * iconSizes.length + 3} images in public/icons/`);
