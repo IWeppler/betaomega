@@ -1,10 +1,9 @@
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { strategiesPath } from "../domain/strategy";
+import { AgeGate } from "./age-gate";
 import { GlitchTitle } from "./glitch-title";
 
 /**
- * The home page: the title, what the site is about and the way in, over the backdrop. It grows to fill what the footer leaves of the
+ * The home page: the title, what the site is about and the way in (after confirming the visitor is over 21), over the backdrop. It grows to fill what the footer leaves of the
  * screen and no more, so the page never scrolls. The strategies themselves are on `strategiesPath`.
  */
 export function StrategiesLanding({ siteName }: { siteName: string }) {
@@ -19,13 +18,7 @@ export function StrategiesLanding({ siteName }: { siteName: string }) {
         actuando de la misma manera, ya no es mas una victima, es complice del
         mal que le rodea
       </p>
-      <Link
-        href={strategiesPath}
-        className="mt-4 inline-flex min-h-14 items-center gap-2 bg-accent px-8 text-lg font-semibold text-accent-ink no-underline transition-colors duration-150 hover:bg-accent-hover"
-      >
-        Ingresar
-        <ArrowRight size={20} aria-hidden="true" />
-      </Link>
+      <AgeGate href={strategiesPath} />
     </div>
   );
 }
