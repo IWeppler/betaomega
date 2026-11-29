@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 import { InstallApp } from "@/shared/ui/install-app";
 
-/** The footer of a strategy site, under every public page. No top bar: the home page opens on its title, and every other page links back. */
+/**
+ * The footer of a strategy site, under every public page. No top bar: the home page opens on its title, and every other page links back.
+ * `main` grows to fill the layout's column, so on the home page (StrategiesLanding) main and footer take exactly one screen.
+ */
 export function SiteFrame({ siteName, children }: { siteName: string; children: ReactNode }) {
   return <>
-    <main>{children}</main>
+    <main className="flex grow flex-col">{children}</main>
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-8 sm:px-6">
         <p className="m-0 text-sm text-muted">© {new Date().getFullYear()} {siteName}.</p>

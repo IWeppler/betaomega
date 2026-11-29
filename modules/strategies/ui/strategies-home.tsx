@@ -2,9 +2,9 @@ import type { StrategyCardData } from "./strategy-card";
 import { GlitchTitle } from "./glitch-title";
 import { StrategyBrowser } from "./strategy-browser";
 
-/** The home page: what the site is about, then every published strategy. */
+/** The page with every published strategy (`strategiesPath`): the title, the count and the search over the cards. */
 export function StrategiesHome({ siteName, strategies }: { siteName: string; strategies: StrategyCardData[] }) {
-  return <div className="mx-auto grid max-w-6xl gap-10 px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
+  return <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
     <header className="grid justify-items-center gap-3 text-center">
       <GlitchTitle words={[siteName, "Enemigos estratégicos"]} className="m-0 w-full font-display text-[clamp(1.75rem,8vw,5.5rem)]/none font-bold whitespace-nowrap text-ink" />
       <p className="m-0 max-w-2xl text-xl text-balance text-muted">No hace falta el nombre de la estrategia: con solo leer la descripción te vas a dar cuenta.</p>

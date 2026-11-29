@@ -5,15 +5,20 @@ import { blankStrategy, bySeverity, cleanStrategyList, excerptOf, matchesQuery, 
 const cover = "/api/images/katawmgil/0b4b2b7e-1d9a-4c3e-9a51-6c2f0e4d8a11.webp";
 const hover = "/api/images/katawmgil/8f1d2c3b-4a5e-4f60-8b7c-9d0e1f2a3b4c.webp";
 const complete = (over: Partial<Strategy> = {}): Strategy => ({
-  id: "a", slug: "", name: "Postergar", cover, hover, severity: "media",
+  id: "a", slug: "", name: "Postergar", cover, hover, severity: "grave",
   description: "Se pospone lo importante.", examples: ["Estudiar la noche anterior"], solutionText: "", solutions: ["voz-1"], published: true, ...over,
 });
-const list = (...strategies: unknown[]) => cleanStrategyList({ revision: 0, strategies });
+const list = (...strategies: unknown[]) => cleanStrategyList({ revision: 0, severityScale: 2, strategies });
 
 test("una estrategia completa se publica y recibe su dirección a partir del nombre", () => {
   const [strategy] = list(complete({ name: "Hacer  todo   a la vez" })).strategies;
   assert.equal(strategy.slug, "hacer-todo-a-la-vez");
   assert.equal(strategy.name, "Hacer todo a la vez");
+});
+
+test("una estrategia no puede tomar la dirección del listado", () => {
+  assert.equal(list(complete({ name: "Enemigos" })).strategies[0].slug, "enemigos-2");
+  assert.throws(() => list(complete({ slug: "enemigos" })), /Dirección inválida/);
 });
 
 test("dos estrategias con el mismo nombre reciben direcciones distintas", () => {
@@ -53,7 +58,17 @@ test("un borrador puede quedar incompleto", () => {
   assert.equal(draft.cover, undefined);
 });
 
-test("la dificultad tiene que ser leve, media o grave", () => {
+test("una lista de la escala vieja pasa a la nueva por posición, y al guardarse queda en la nueva", () => {
+  const old = cleanStrategyList({ revision: 3, strategies: [complete({ id: "l", severity: "leve" }), complete({ id: "m", severity: "media" as Strategy["severity"] }), complete({ id: "g", severity: "grave" })] });
+  assert.deepEqual(old.strategies.map(s => s.severity), ["leve", "grave", "extremo"]);
+  assert.equal(old.severityScale, 2);
+  // Read again (the panel sends back what it got): nothing moves a second time.
+  assert.deepEqual(cleanStrategyList(old).strategies.map(s => s.severity), ["leve", "grave", "extremo"]);
+  assert.throws(() => cleanStrategyList({ revision: 0, severityScale: 2, strategies: [complete({ severity: "media" as Strategy["severity"] })] }), /leve, grave o extremo/);
+  assert.throws(() => cleanStrategyList({ revision: 0, severityScale: 9, strategies: [] }), /Lista inválida/);
+});
+
+test("la dificultad tiene que ser leve, grave o extremo", () => {
   assert.throws(() => list(complete({ severity: "terrible" as Strategy["severity"] })), StrategyValidationError);
 });
 
@@ -75,9 +90,9 @@ test("la fecha de publicación la decide el servidor y se conserva", () => {
 });
 
 test("el sitio muestra solo las publicadas, la última primero, y filtra por dificultad", () => {
-  const all = [complete({ id: "a", name: "B", publishedAt: "2026-01-01T00:00:00Z" }), complete({ id: "b", name: "A", severity: "grave", publishedAt: "2026-02-01T00:00:00Z" }), complete({ id: "c", published: false })];
+  const all = [complete({ id: "a", name: "B", publishedAt: "2026-01-01T00:00:00Z" }), complete({ id: "b", name: "A", severity: "extremo", publishedAt: "2026-02-01T00:00:00Z" }), complete({ id: "c", published: false })];
   assert.deepEqual(publishedStrategies(all).map(s => s.id), ["b", "a"]);
-  assert.deepEqual(bySeverity(all, "grave").map(s => s.id), ["b"]);
+  assert.deepEqual(bySeverity(all, "extremo").map(s => s.id), ["b"]);
   assert.equal(bySeverity(all, null).length, 3);
 });
 
@@ -117,8 +132,8 @@ test("por salmo ordena por número y deja al final las que no tienen, en los dos
   assert.deepEqual(sortStrategies(rows, { key: "psalm", ascending: false }, psalm).map(r => r.id), ["a", "c", "b"]);
 });
 
-test("por dificultad va de leve a grave y por estado las publicadas primero", () => {
-  const rows = [complete({ id: "g", name: "G", severity: "grave", published: false }), complete({ id: "l", name: "L", severity: "leve" }), complete({ id: "m", name: "M", severity: "media" })];
+test("por dificultad va de leve a extremo y por estado las publicadas primero", () => {
+  const rows = [complete({ id: "g", name: "G", severity: "extremo", published: false }), complete({ id: "l", name: "L", severity: "leve" }), complete({ id: "m", name: "M", severity: "grave" })];
   const none = () => null;
   assert.deepEqual(sortStrategies(rows, { key: "severity", ascending: true }, none).map(r => r.id), ["l", "m", "g"]);
   assert.deepEqual(sortStrategies(rows, { key: "published", ascending: true }, none).map(r => r.id), ["l", "m", "g"]);

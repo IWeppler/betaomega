@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import type { Solution, Strategy } from "../domain/strategy";
+import { strategiesPath, type Solution, type Strategy } from "../domain/strategy";
 import { PictureSlider } from "./picture-slider";
 import { SeverityBadge } from "./severity-badge";
 
@@ -15,8 +15,8 @@ export function StrategyDetail({ strategy, solutions, solutionSite }: {
   const paragraphs = strategy.description.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
   const solutionParagraphs = strategy.solutionText.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
   const links = solutionSite ? solutions : [];
-  return <article className="mx-auto grid max-w-5xl gap-10 px-4 pt-6 pb-16 sm:px-6">
-    <Link href="/" className="inline-flex items-center gap-1.5 justify-self-start font-semibold text-muted underline underline-offset-4 hover:text-ink">
+  return <article className="mx-auto grid w-full max-w-5xl gap-10 px-4 pt-6 pb-16 sm:px-6">
+    <Link href={strategiesPath} className="inline-flex items-center gap-1.5 justify-self-start font-semibold text-muted underline underline-offset-4 hover:text-ink">
       <ArrowLeft size={18} aria-hidden="true" />Todos los enemigos
     </Link>
     <header className="grid gap-4">

@@ -29,8 +29,8 @@
   --color-sand: #f3ebdf;
   /* Difficulty of a strategy (modules/strategies), the same in every theme: only its marks take the colour; the word says it in text. */
   --color-severity-leve: #eab308;
-  --color-severity-media: #f97316;
-  --color-severity-grave: #dc2626;
+  --color-severity-grave: #f97316;
+  --color-severity-extremo: #dc2626;
   /* Amber and red are reserved for warnings and errors. */
   --color-warn-bg: #fff3d6;
   --color-warn-line: #d9942a;

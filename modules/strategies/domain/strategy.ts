@@ -1,15 +1,23 @@
 // The strategies of Katawmgil: the algorithms people follow when they do things wrong. Pure code shared by the panel, the API and the public
 // site. Each site keeps its whole list as one app_data document, `strategies:<site>`, edited whole and never queried by parts.
 
-export const severities = ["leve", "media", "grave"] as const;
+export const severities = ["leve", "grave", "extremo"] as const;
 export type Severity = (typeof severities)[number];
 
 /** How each severity is named and how many of the three marks it fills, so it is never told by colour alone. */
 export const severityInfo: Record<Severity, { label: string; marks: 1 | 2 | 3 }> = {
   leve: { label: "Leve", marks: 1 },
-  media: { label: "Media", marks: 2 },
-  grave: { label: "Grave", marks: 3 },
+  grave: { label: "Grave", marks: 2 },
+  extremo: { label: "Extremo", marks: 3 },
 };
+
+/**
+ * The scale the list is written in. Scale 1 was leve, media and grave; scale 2 is leve, grave and extremo. "grave" is in both with a
+ * different weight, so a value cannot tell its scale by itself: the list says it, and a list without it is read as scale 1.
+ */
+const severityScale = 2;
+/** Scale 1 to 2 by position, so each keeps its marks: media becomes grave, and grave becomes extremo. */
+const fromScale1: Record<string, Severity> = { leve: "leve", media: "grave", grave: "extremo" };
 
 export type Strategy = {
   id: string;
@@ -37,7 +45,8 @@ export type Strategy = {
   /** When it was first published (ISO). Set by the server on save, never taken from the panel. */
   publishedAt?: string;
 };
-export type StrategyList = { revision: number; strategies: Strategy[] };
+/** `severityScale` is always written by cleanStrategyList; a list built by hand (a test, an empty site) may leave it out. */
+export type StrategyList = { revision: number; severityScale?: number; strategies: Strategy[] };
 
 /** A voz sagrada the panel can offer as a solution, and the public page can link to. */
 export type Solution = { id: string; name: string; slug: string; published: boolean };
@@ -54,8 +63,10 @@ const maxSolutionText = 5000;
 const imagePrefix = "/api/images/";
 // The same shapes as the upload route gives (lib/images.ts): <uuid>.<ext>, at the root or under the site's folder.
 const imagePattern = /^\/api\/images\/(?:[a-z0-9-]+\/)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|webp)$/;
+/** The page with every published strategy. The home page ("/") only opens the site and links here. */
+export const strategiesPath = "/enemigos";
 // Routes of the site itself, so a strategy cannot take them.
-const reservedSlugs = new Set(["og", "icon", "robots-txt", "sitemap-xml"]);
+const reservedSlugs = new Set(["og", "icon", "robots-txt", "sitemap-xml", strategiesPath.slice(1)]);
 
 function fail(message: string): never {
   throw new StrategyValidationError(message);
@@ -102,13 +113,14 @@ export function cleanExamples(value: unknown): string[] {
   return examples;
 }
 
-function cleanStrategy(value: unknown): Strategy {
+function cleanStrategy(value: unknown, scale: number): Strategy {
   if (!value || typeof value !== "object" || Array.isArray(value)) fail("Ficha inválida.");
   const data = value as Record<string, unknown>;
   if (typeof data.id !== "string" || !data.id || data.id.length > 100) fail("Ficha inválida.");
   const name = text(data.name, "El nombre", maxName).replace(/\s+/g, " ");
   if (!name) fail("Escribí el nombre.");
-  if (!severities.includes(data.severity as Severity)) fail(`Elegí la dificultad de ${name}: leve, media o grave.`);
+  const severity = scale === severityScale ? data.severity : fromScale1[data.severity as string];
+  if (!severities.includes(severity as Severity)) fail(`Elegí la dificultad de ${name}: leve, grave o extremo.`);
   const cover = image(data.cover, "La imagen de portada");
   const hover = image(data.hover, "La imagen al pasar el puntero");
   const solutions = cleanSolutions(data.solutions ?? (data.solution === undefined ? undefined : [data.solution]));
@@ -118,7 +130,7 @@ function cleanStrategy(value: unknown): Strategy {
     name,
     ...(cover ? { cover } : {}),
     ...(hover ? { hover } : {}),
-    severity: data.severity as Severity,
+    severity: severity as Severity,
     description: text(data.description, "La descripción", maxDescription),
     examples: cleanExamples(data.examples),
     solutionText: text(data.solutionText, "El texto de la solución", maxSolutionText),
@@ -165,10 +177,12 @@ export function cleanStrategyList(value: unknown): StrategyList {
   const data = value as Record<string, unknown>;
   if (typeof data.revision !== "number" || !Number.isInteger(data.revision) || data.revision < 0 || !Array.isArray(data.strategies)) fail("Lista inválida.");
   if (data.strategies.length > maxStrategies) fail(`El sitio admite hasta ${maxStrategies} estrategias.`);
-  const strategies = data.strategies.map(cleanStrategy);
+  if (data.severityScale !== undefined && data.severityScale !== 1 && data.severityScale !== severityScale) fail("Lista inválida.");
+  const scale = data.severityScale === undefined ? 1 : data.severityScale;
+  const strategies = data.strategies.map(item => cleanStrategy(item, scale));
   if (new Set(strategies.map(s => s.id)).size !== strategies.length) fail("Hay dos estrategias con el mismo identificador.");
   for (const { slug } of strategies) if (slug && (!/^[a-z0-9-]{1,90}$/.test(slug) || reservedSlugs.has(slug))) fail("Dirección inválida.");
-  return { revision: data.revision, strategies: assignSlugs(strategies) };
+  return { revision: data.revision, severityScale, strategies: assignSlugs(strategies) };
 }
 
 /**
@@ -219,7 +233,7 @@ export type StrategySortKey = (typeof strategySortKeys)[number];
 export type StrategySort = { key: StrategySortKey; ascending: boolean };
 
 /**
- * The panel's table order. Name alphabetically, ignoring accents and capitals; psalm by number; severity from leve to grave; state with the
+ * The panel's table order. Name alphabetically, ignoring accents and capitals; psalm by number; severity from leve to extremo; state with the
  * published first. By psalm means by the first one. Ties go by name, and rows without a psalm always go last, in either direction.
  */
 export function sortStrategies<T extends Pick<Strategy, "name" | "severity" | "published">>(rows: T[], sort: StrategySort, psalm: (row: T) => number | null): T[] {

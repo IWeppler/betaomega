@@ -13,7 +13,7 @@ Una **plataforma multisitio**: un mismo cliente tiene varios negocios y cada uno
 | Ñekurel | `herboristeria` | Catálogo de hierbas y tónicos, tienda con carrito por WhatsApp, vista interna para vendedores (`/equipo`). |
 | Comidas del cielo | `recetas` | Recetas, comentarios, métricas, compartir, app instalable. |
 | Purificación, Yakuchil | `productos` | Listas de productos con buscador (aguas, voces sagradas). Yakuchil suma el consejo del día (`modules/advice`) y una portada tipo noticia (`modules/voices`, opción `landing: "news"`). |
-| Katawmgil (inactivo hasta activarlo) | `estrategias` | Estrategias con las que las personas hacen las cosas mal: dos imágenes (portada y la que aparece al pasar el puntero), dificultad (leve, media, grave), descripción, ejemplos y la voz sagrada de Yakuchil que la resuelve. `modules/strategies`. |
+| Katawmgil (inactivo hasta activarlo) | `estrategias` | Estrategias con las que las personas hacen las cosas mal: dos imágenes (portada y la que aparece al pasar el puntero), dificultad (leve, grave, extremo), descripción, ejemplos y la voz sagrada de Yakuchil que la resuelve. `modules/strategies`. |
 | Fropexio (en camino) | `sauna` | Reservas con cupos y turnos, pago de seña online y packs de sesiones. Ver [SAUNA.md](SAUNA.md). |
 | BetaOmega | — | El panel de administración. Es una app instalable (PWA); los sitios públicos no necesitan serlo. |
 
