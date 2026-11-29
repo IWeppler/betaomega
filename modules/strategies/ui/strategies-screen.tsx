@@ -18,7 +18,7 @@ const searchText =(text: string) => text.normalize("NFD").replace(/\p{Diacritic}
 export function StrategiesScreen() {
   const site = useSite();
   const { flushRef } = usePanel();
-  const { url, list, setList, solutions, error, load } = useStrategies(site.id);
+  const { url, list, setList, solutions, votes, error, load } = useStrategies(site.id);
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<StrategySort>({ key: "name", ascending: true });
   const [editing, setEditing] = useState<{ strategy: Strategy; isNew: boolean } | null>(null);
@@ -67,7 +67,7 @@ export function StrategiesScreen() {
         <SearchBox value={filter} onChange={setFilter} label="Buscar por nombre, descripción, dificultad o salmo" />
         {rows.length === 0 && <EmptyState title="No encontramos esa estrategia" text="Probá con otra palabra." />}
         {rows.length > 0 && <Paged rows={rows} resetKey={`${filter}|${sort.key}|${sort.ascending}`}>{shown =>
-          <StrategyTable rows={shown} sort={sort} onSort={changeSort} solutionsOf={voicesOf} selected={editing?.strategy.id} onOpen={strategy => setEditing({ strategy, isNew: false })} />}</Paged>}
+          <StrategyTable rows={shown} sort={sort} onSort={changeSort} solutionsOf={voicesOf} votes={votes} selected={editing?.strategy.id} onOpen={strategy => setEditing({ strategy, isNew: false })} />}</Paged>}
       </section>)}
     {/* The same side sheet as the other lists. A click outside or Escape asks the open form first (save, discard or keep editing). */}
     <SideSheet onClose={() => void flushRef.current().then(ok => { if (ok) setEditing(null); })}>

@@ -8,7 +8,9 @@ import { commentStatuses, maxCommentBody, maxCommentName } from "./domain/commen
 const schema = readFileSync(new URL("../../supabase/schema.sql", import.meta.url), "utf8");
 const start = schema.indexOf("-- Voces sagradas (modules/voices)");
 assert.notEqual(start, -1, "falta la sección de las voces en schema.sql");
-const voices = schema.slice(start);
+// Up to the next module's section, which has its own test (modules/strategies/schema.test.ts).
+const end = schema.indexOf("-- Votos de las estrategias (modules/strategies)");
+const voices = schema.slice(start, end === -1 ? undefined : end);
 const tables = [...voices.matchAll(/create table if not exists public\.(\w+) \(([\s\S]*?)\n\);/g)].map(([, name, body]) => ({ name, body }));
 const functions = [...voices.matchAll(/create or replace function public\.(\w+)\(([^)]*)\)[\s\S]*?as \$\$([\s\S]*?)\$\$;/g)].map(([, name, params, body]) => ({ name, params, body }));
 

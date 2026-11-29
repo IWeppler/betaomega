@@ -2,6 +2,7 @@ import { isAdmin, sameOrigin } from "@/platform/auth/server";
 import { getPanelSite, publicTags, refreshPublic } from "@/platform/sites/server";
 import { StrategyValidationError } from "../domain/strategy";
 import { readSolutions, readStrategies, saveStrategies, StrategyConflictError } from "../data/strategies";
+import { voteTotals } from "../data/votes";
 
 // The panel's reads and saves of a strategy site's list (docs/PATTERNS.md, pattern 8).
 
@@ -23,17 +24,21 @@ function failure(error: unknown, action: string) {
   return fail(500, `No se pudo ${action}. Probá de nuevo en un rato.`);
 }
 
-/** The list and the voces sagradas that can be chosen as solutions, drafts included. A failed read of the voices leaves the list editable, without choices. */
+/**
+ * The list, the voces sagradas that can be chosen as solutions (drafts included) and the readers' votes of each strategy. A failed read of the
+ * voices leaves the list editable, without choices; a failed read of the votes (schema.sql not run yet) leaves them out.
+ */
 export async function getStrategies(_request: Request, context: SiteContext) {
   if (!await isAdmin()) return fail(401, "Ingresá como administrador.");
   const found = await strategySite(context);
   if (!found) return fail(404, "Sitio no encontrado.");
   try {
-    const [list, solutions] = await Promise.all([
+    const [list, solutions, votes] = await Promise.all([
       readStrategies(found.site.id),
       readSolutions(found.options.solutionSite, true).catch(error => { console.error("[strategies] solutions read failed:", error); return null; }),
+      voteTotals(found.site.id).catch(error => { console.warn("[strategies] votes read failed (¿falta correr supabase/schema.sql?):", error instanceof Error ? error.message : error); return null; }),
     ]);
-    return Response.json({ list, solutions }, { headers: noStore });
+    return Response.json({ list, solutions, votes }, { headers: noStore });
   } catch (error) { return failure(error, "leer las estrategias"); }
 }
 

@@ -37,5 +37,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function StrategyPage({ params }: Props) {
   const found = await find(params);
   if (!found) notFound();
-  return <StrategyDetail {...found} />;
+  return <StrategyDetail {...found} siteId={found.site.id} />;
 }

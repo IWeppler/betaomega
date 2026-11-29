@@ -1,16 +1,18 @@
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Share2 } from "lucide-react";
 import Link from "next/link";
+import { ShareButton } from "@/shared/ui/share-button";
 import { strategiesPath, type Solution, type Strategy } from "../domain/strategy";
 import { PictureSlider } from "./picture-slider";
 import { SeverityBadge } from "./severity-badge";
+import { StrategyVotes } from "./strategy-votes";
 
 /**
  * The page of one strategy: both pictures (side by side, or a slide on a phone), its severity, description and examples, and last its
  * solution: the text, then the voces sagradas that solve it, on their own site. Both are optional and only published voices are linked; with
- * neither, the closing block is left out.
+ * neither, the closing block is left out. Before it, the readers' votes (`StrategyVotes`); beside the severity, the button to share the page.
  */
-export function StrategyDetail({ strategy, solutions, solutionSite }: {
-  strategy: Strategy; solutions: Solution[]; solutionSite: { name: string; url: string } | null;
+export function StrategyDetail({ siteId, strategy, solutions, solutionSite }: {
+  siteId: string; strategy: Strategy; solutions: Solution[]; solutionSite: { name: string; url: string } | null;
 }) {
   const paragraphs = strategy.description.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
   const solutionParagraphs = strategy.solutionText.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
@@ -20,7 +22,13 @@ export function StrategyDetail({ strategy, solutions, solutionSite }: {
       <ArrowLeft size={18} aria-hidden="true" />Todos los enemigos
     </Link>
     <header className="grid gap-4">
-      <SeverityBadge severity={strategy.severity} className="justify-self-start" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SeverityBadge severity={strategy.severity} />
+        <ShareButton path={`/${strategy.slug}`} title={strategy.name}
+          className="inline-flex min-h-control items-center gap-2 border border-line-strong bg-surface px-4 font-semibold text-ink transition-colors duration-150 hover:bg-sunken">
+          <Share2 size={18} aria-hidden="true" />Compartir
+        </ShareButton>
+      </div>
       <h1 className="m-0 font-display text-5xl/none font-bold text-balance text-ink sm:text-7xl/none">{strategy.name}</h1>
     </header>
     <PictureSlider pictures={[strategy.cover, strategy.hover].filter((src): src is string => Boolean(src))} />
@@ -38,6 +46,7 @@ export function StrategyDetail({ strategy, solutions, solutionSite }: {
           </li>)}
         </ol>
       </section>}
+      <StrategyVotes siteId={siteId} strategyId={strategy.id} />
       {(solutionParagraphs.length > 0 || links.length > 0) && <section className="grid gap-4 border border-line bg-surface p-6 text-ink sm:p-8" aria-labelledby="strategy-solution">
         <h2 id="strategy-solution" className="m-0 text-sm font-bold tracking-widest uppercase opacity-80">Solución</h2>
         {solutionParagraphs.map(text => <p key={text} className="m-0 text-lg/relaxed whitespace-pre-line text-ink">{text}</p>)}

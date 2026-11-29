@@ -13,10 +13,10 @@ export function StrategiesLanding({ siteName }: { siteName: string }) {
         words={[siteName, "Enemigos estratégicos"]}
         className="m-0 w-full font-display text-[clamp(1.75rem,8vw,5.5rem)]/none font-bold whitespace-nowrap text-ink"
       />
-      <p className="m-0 max-w-2xl text-xl text-balance text-muted">
-        Si usted conociendo como actuan estas estrategias algoritmicas sigue
+      <p className="m-0 max-w-2xl text-2xl text-balance text-muted">
+        «Si usted conociendo como actuan estas estrategias algoritmicas sigue
         actuando de la misma manera, ya no es mas una victima, es complice del
-        mal que le rodea
+        mal que le rodea»
       </p>
       <AgeGate href={strategiesPath} />
     </div>

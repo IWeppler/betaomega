@@ -2493,3 +2493,76 @@ update public.sites set options = jsonb_build_object(
   ) || options
   where id = 'katawmgil';
 update public.sites set panel_icon = '/icons/katawmgil-icon-64.png' where id = 'katawmgil' and panel_icon is null;
+
+-- Votos de las estrategias (modules/strategies): on each strategy's page a reader says «Me identifiqué» (self) or «Identifiqué» (other).
+-- One row per site, strategy and browser (voter: a keyed hash of a random cookie), so a vote can be changed or taken back and never counts
+-- twice. The strategies live in app_data, so strategy_id is their id as text, without a foreign key. ip_hash limits votes per address.
+create table if not exists public.strategy_votes (
+  site_id text not null references public.sites (id),
+  strategy_id text not null check (char_length(strategy_id) between 1 and 100),
+  voter text not null check (char_length(voter) = 32),
+  kind text not null check (kind in ('self', 'other')),
+  ip_hash text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (site_id, strategy_id, voter)
+);
+create index if not exists strategy_votes_ip on public.strategy_votes (site_id, ip_hash, updated_at desc);
+alter table public.strategy_votes enable row level security;
+revoke all on public.strategy_votes from anon, authenticated;
+
+-- One strategy's counts, and what this voter chose (null: nothing).
+create or replace function public.strategy_vote_counts(p_site text, p_strategy text, p_voter text)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'self', count(*) filter (where v.kind = 'self'),
+    'other', count(*) filter (where v.kind = 'other'),
+    'mine', max(v.kind) filter (where v.voter = p_voter))
+  from public.strategy_votes v where v.site_id = p_site and v.strategy_id = p_strategy;
+$$;
+
+-- Casts, changes (p_kind) or takes back (p_kind null) this voter's vote, and answers the new counts.
+create or replace function public.strategy_vote(p_site text, p_strategy text, p_voter text, p_kind text, p_ip text)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if p_kind is null then
+    delete from public.strategy_votes v where v.site_id = p_site and v.strategy_id = p_strategy and v.voter = p_voter;
+  else
+    insert into public.strategy_votes as v (site_id, strategy_id, voter, kind, ip_hash)
+      values (p_site, p_strategy, p_voter, p_kind, coalesce(p_ip, ''))
+      on conflict (site_id, strategy_id, voter) do update set kind = excluded.kind, ip_hash = excluded.ip_hash, updated_at = now()
+      where v.site_id = p_site;
+  end if;
+  return public.strategy_vote_counts(p_site, p_strategy, p_voter);
+end;
+$$;
+
+-- The panel's counts of every strategy of the site: { "<id>": { "self": n, "other": n } }.
+create or replace function public.strategy_vote_totals(p_site text)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(t.strategy_id, jsonb_build_object('self', t.s, 'other', t.o)), '{}'::jsonb)
+  from (select v.strategy_id, count(*) filter (where v.kind = 'self') as s, count(*) filter (where v.kind = 'other') as o
+          from public.strategy_votes v where v.site_id = p_site group by v.strategy_id) t;
+$$;
+
+revoke execute on function public.strategy_vote_counts(text, text, text) from public, anon, authenticated;
+revoke execute on function public.strategy_vote(text, text, text, text, text) from public, anon, authenticated;
+revoke execute on function public.strategy_vote_totals(text) from public, anon, authenticated;
+grant execute on function public.strategy_vote_counts(text, text, text) to service_role;
+grant execute on function public.strategy_vote(text, text, text, text, text) to service_role;
+grant execute on function public.strategy_vote_totals(text) to service_role;
+-- Fin de los votos de las estrategias.
