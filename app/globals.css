@@ -27,6 +27,10 @@
   --color-night-ink: #f6ede1;
   --color-night-muted: #d3bfae;
   --color-sand: #f3ebdf;
+  /* Difficulty of a strategy (modules/strategies), the same in every theme: only its marks take the colour; the word says it in text. */
+  --color-severity-leve: #eab308;
+  --color-severity-media: #f97316;
+  --color-severity-grave: #dc2626;
   /* Amber and red are reserved for warnings and errors. */
   --color-warn-bg: #fff3d6;
   --color-warn-line: #d9942a;
@@ -210,6 +214,28 @@
     --radius-field: 14px;
     --font-display: var(--font-product-display), "Arial Narrow", sans-serif;
     --font-text: var(--font-product-text), system-ui, sans-serif;
+  }
+  /* Strategy sites (Katawmgil). The accent comes from sites.options; amber and red stay for the severities. */
+  [data-theme="estrategias"] {
+    --color-bg: #faf9f7;
+    --color-surface: #ffffff;
+    --color-sidebar: #f1efeb;
+    --color-surface-sidebar: #e4e1dc;
+    --color-sunken: #f1efeb;
+    --color-ink: #18181b;
+    --color-muted: #57534e;
+    --color-line: #e4e1dc;
+    --color-line-strong: #c9c4bc;
+    --color-accent-text: var(--color-accent);
+    --color-accent-hover: color-mix(in srgb, var(--color-accent) 85%, black);
+    --color-accent-ink: #ffffff;
+    --color-accent-soft: color-mix(in srgb, var(--color-accent) 10%, white);
+    --color-accent-wash: color-mix(in srgb, var(--color-accent) 22%, white);
+    --color-focus: var(--color-accent);
+    --radius-card: 16px;
+    --radius-field: 12px;
+    --font-display: var(--font-strategy-display), system-ui, sans-serif;
+    --font-text: var(--font-strategy-text), system-ui, sans-serif;
   }
 }
 

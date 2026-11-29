@@ -14,6 +14,7 @@ export const publicTags = {
   recipeSettings: "public-recipe-settings",
   sauna: "public-sauna",
   advice: "public-advice",
+  strategies: "public-strategies",
 } as const;
 
 /**

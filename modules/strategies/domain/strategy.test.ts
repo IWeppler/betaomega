@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { blankStrategy, bySeverity, cleanStrategyList, excerptOf, psalmOf, sortStrategies, publishedStrategies, solutionsOf, stampPublished, StrategyValidationError, withoutStrategy, withStrategy, type Strategy } from "./strategy.ts";
+
+const cover = "/api/images/katawmgil/0b4b2b7e-1d9a-4c3e-9a51-6c2f0e4d8a11.webp";
+const hover = "/api/images/katawmgil/8f1d2c3b-4a5e-4f60-8b7c-9d0e1f2a3b4c.webp";
+const complete = (over: Partial<Strategy> = {}): Strategy => ({
+  id: "a", slug: "", name: "Postergar", cover, hover, severity: "media",
+  description: "Se pospone lo importante.", examples: ["Estudiar la noche anterior"], solutions: ["voz-1"], published: true, ...over,
+});
+const list = (...strategies: unknown[]) => cleanStrategyList({ revision: 0, strategies });
+
+test("una estrategia completa se publica y recibe su dirección a partir del nombre", () => {
+  const [strategy] = list(complete({ name: "Hacer  todo   a la vez" })).strategies;
+  assert.equal(strategy.slug, "hacer-todo-a-la-vez");
+  assert.equal(strategy.name, "Hacer todo a la vez");
+});
+
+test("dos estrategias con el mismo nombre reciben direcciones distintas", () => {
+  const { strategies } = list(complete({ id: "a" }), complete({ id: "b" }));
+  assert.deepEqual(strategies.map(s => s.slug), ["postergar", "postergar-2"]);
+});
+
+test("una dirección ya guardada se conserva aunque cambie el nombre", () => {
+  assert.equal(list(complete({ slug: "postergar", name: "Postergar siempre" })).strategies[0].slug, "postergar");
+});
+
+test("para publicar hacen falta las dos imágenes, las descripciones, un ejemplo y la solución", () => {
+  assert.throws(() => list(complete({ hover: undefined, examples: [], solutions: [] })), (error: Error) =>
+    error instanceof StrategyValidationError && /imagen al pasar el puntero, al menos un ejemplo y al menos una solución/.test(error.message));
+});
+
+test("la tarjeta muestra el comienzo de la descripción, cortado en una palabra", () => {
+  assert.equal(excerptOf("Corta.\n\nY sigue."), "Corta. Y sigue.");
+  const cut = excerptOf("uno dos tres cuatro cinco seis", 16);
+  assert.equal(cut, "uno dos tres…");
+});
+
+test("un borrador puede quedar incompleto", () => {
+  const [draft] = list({ ...blankStrategy("x"), name: "Sin terminar" }).strategies;
+  assert.equal(draft.published, false);
+  assert.equal(draft.cover, undefined);
+});
+
+test("la dificultad tiene que ser leve, media o grave", () => {
+  assert.throws(() => list(complete({ severity: "terrible" as Strategy["severity"] })), StrategyValidationError);
+});
+
+test("una imagen que no salió del editor es un error", () => {
+  assert.throws(() => list(complete({ cover: "https://otro.sitio/foto.jpg" })), /portada es inválida/);
+});
+
+test("los ejemplos vacíos y repetidos se descartan", () => {
+  assert.deepEqual(list(complete({ examples: [" Uno ", "", "uno", "Dos"] })).strategies[0].examples, ["Uno", "Dos"]);
+});
+
+test("la fecha de publicación la decide el servidor y se conserva", () => {
+  const now = new Date("2026-11-28T12:00:00Z");
+  const sent = [complete({ id: "a", publishedAt: "2020-01-01T00:00:00.000Z" }), complete({ id: "b", published: false })];
+  const stamped = stampPublished([{ id: "a", publishedAt: "2026-01-01T00:00:00.000Z" }], sent, now);
+  assert.equal(stamped[0].publishedAt, "2026-01-01T00:00:00.000Z", "la que mandó el panel se ignora");
+  assert.equal(stamped[1].publishedAt, undefined);
+  assert.equal(stampPublished([], [complete({ id: "c" })], now)[0].publishedAt, now.toISOString());
+});
+
+test("el sitio muestra solo las publicadas, la última primero, y filtra por dificultad", () => {
+  const all = [complete({ id: "a", name: "B", publishedAt: "2026-01-01T00:00:00Z" }), complete({ id: "b", name: "A", severity: "grave", publishedAt: "2026-02-01T00:00:00Z" }), complete({ id: "c", published: false })];
+  assert.deepEqual(publishedStrategies(all).map(s => s.id), ["b", "a"]);
+  assert.deepEqual(bySeverity(all, "grave").map(s => s.id), ["b"]);
+  assert.equal(bySeverity(all, null).length, 3);
+});
+
+test("las soluciones muestran solo las voces que existen, en su orden", () => {
+  const voices = [{ id: "voz-1", name: "Salmo 001", slug: "salmo-001", published: true }];
+  assert.deepEqual(solutionsOf(complete(), voices).map(s => s.slug), ["salmo-001"]);
+  assert.deepEqual(solutionsOf(complete({ solutions: ["voz-oculta"] }), voices), []);
+});
+
+test("guardar una nueva la pone primera y quitarla la saca", () => {
+  const start = { revision: 3, strategies: [complete({ id: "a" })] };
+  const added = withStrategy(start, complete({ id: "b" }));
+  assert.deepEqual(added.strategies.map(s => s.id), ["b", "a"]);
+  assert.equal(withStrategy(added, complete({ id: "a", name: "Otro" })).strategies[1].name, "Otro");
+  assert.deepEqual(withoutStrategy(added, "a").strategies.map(s => s.id), ["b"]);
+});
+
+test("el número de salmo sale del final del nombre de la voz", () => {
+  assert.equal(psalmOf({ name: "Voz sagrada 026" }), 26);
+  assert.equal(psalmOf({ name: "Salmo 119" }), 119);
+  assert.equal(psalmOf({ name: "Sin número" }), null);
+  assert.equal(psalmOf(null), null);
+});
+
+test("la tabla ordena por nombre sin mirar tildes ni mayúsculas, y al revés", () => {
+  const rows = [complete({ id: "1", name: "Zándalo" }), complete({ id: "2", name: "ábalo" }), complete({ id: "3", name: "Bel" })];
+  const none = () => null;
+  assert.deepEqual(sortStrategies(rows, { key: "name", ascending: true }, none).map(r => r.name), ["ábalo", "Bel", "Zándalo"]);
+  assert.deepEqual(sortStrategies(rows, { key: "name", ascending: false }, none).map(r => r.name), ["Zándalo", "Bel", "ábalo"]);
+});
+
+test("por salmo ordena por número y deja al final las que no tienen, en los dos sentidos", () => {
+  const rows = [complete({ id: "a", name: "A" }), complete({ id: "b", name: "B" }), complete({ id: "c", name: "C" })];
+  const psalms: Record<string, number | null> = { a: 91, b: null, c: 5 };
+  const psalm = (row: Strategy) => psalms[row.id];
+  assert.deepEqual(sortStrategies(rows, { key: "psalm", ascending: true }, psalm).map(r => r.id), ["c", "a", "b"]);
+  assert.deepEqual(sortStrategies(rows, { key: "psalm", ascending: false }, psalm).map(r => r.id), ["a", "c", "b"]);
+});
+
+test("por dificultad va de leve a grave y por estado las publicadas primero", () => {
+  const rows = [complete({ id: "g", name: "G", severity: "grave", published: false }), complete({ id: "l", name: "L", severity: "leve" }), complete({ id: "m", name: "M", severity: "media" })];
+  const none = () => null;
+  assert.deepEqual(sortStrategies(rows, { key: "severity", ascending: true }, none).map(r => r.id), ["l", "m", "g"]);
+  assert.deepEqual(sortStrategies(rows, { key: "published", ascending: true }, none).map(r => r.id), ["l", "m", "g"]);
+  assert.deepEqual(sortStrategies(rows, { key: "published", ascending: false }, none).map(r => r.id), ["g", "l", "m"]);
+});
+
+test("una estrategia puede tener varias soluciones, sin repetir, y una guardada con una sola se lee como lista", () => {
+  const voices = [{ id: "v1", name: "Voz sagrada 001", slug: "v-1", published: true }, { id: "v2", name: "Voz sagrada 093", slug: "v-93", published: true }];
+  const [many] = list(complete({ solutions: ["v2", "v1", "v2", ""] })).strategies;
+  assert.deepEqual(many.solutions, ["v2", "v1"]);
+  assert.deepEqual(solutionsOf(many, voices).map(s => s.name), ["Voz sagrada 093", "Voz sagrada 001"]);
+  const old = { ...complete(), solutions: undefined, solution: "v1" };
+  assert.deepEqual(list(old).strategies[0].solutions, ["v1"]);
+  assert.throws(() => list(complete({ solutions: Array.from({ length: 11 }, (_, n) => `v${n}`) })), /hasta 10 soluciones/);
+});

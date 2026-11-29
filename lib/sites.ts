@@ -1,6 +1,6 @@
 // Types and pure helpers for the public sites. The live registry is the `sites` table (lib/site-registry.ts); this file only holds
 // the seed used when the table is missing or unreachable, so the sites never go down with the database. Keep it free of server-only code.
-export const siteKinds = ["herboristeria", "recetas", "productos", "sauna"] as const;
+export const siteKinds = ["herboristeria", "recetas", "productos", "sauna", "estrategias"] as const;
 export type SiteKind = (typeof siteKinds)[number];
 /** What changes between product sites (kind "productos"). */
 export type ProductSiteOptions = {
@@ -29,6 +29,13 @@ export type ProductSiteOptions = {
    */
   landing?: "news";
 };
+/** What changes between strategy sites (kind "estrategias", modules/strategies). */
+export type StrategySiteOptions = {
+  /** Accent colour of the public site. It must keep 4.5:1 contrast with white text. */
+  accent: string;
+  /** Id of the product site whose voces sagradas are the solutions (Yakuchil). */
+  solutionSite: string;
+};
 export type Site = {
   id: string;
   kind: SiteKind;
@@ -43,6 +50,8 @@ export type Site = {
   panelIcon?: string;
   /** Product sites only. */
   products?: ProductSiteOptions;
+  /** Strategy sites only. */
+  strategies?: StrategySiteOptions;
   /** Being prepared: the panel manages it, the public cannot reach it. Only lib/site-registry.ts's panel functions return such a site. */
   inactive?: true;
 };

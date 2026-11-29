@@ -23,6 +23,7 @@ const kindLabel: Record<SiteKind, string> = {
   recetas: "Recetas",
   productos: "Productos",
   sauna: "Sauna",
+  estrategias: "Estrategias",
 };
 /** Under the site's name: its kind, or what a product site calls its items ("Voces sagradas"). */
 const siteLabel = (site: SiteSummary) => {
