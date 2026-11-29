@@ -25,6 +25,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // APIs, Next's assets and files in public/ are shared by every site and are not rewritten.
-  matcher: ["/((?!api/|_next/|favicon\.ico$|sw\.js$|panel-sw\.js$|.*\.(?:png|jpe?g|webp|svg|gif|ico)$).*)"],
+  // APIs, Next's assets and files in public/ are shared by every site and are not rewritten. The dots are escaped twice: "\." in a plain
+  // string is just ".", which matched any letter, so a page such as /abolico was taken for an .ico file and never reached its site.
+  matcher: ["/((?!api/|_next/|favicon\\.ico$|sw\\.js$|panel-sw\\.js$|.*\\.(?:png|jpe?g|webp|svg|gif|ico)$).*)"],
 };
