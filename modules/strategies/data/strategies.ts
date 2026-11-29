@@ -16,13 +16,19 @@ export async function readStrategies(siteId: string): Promise<StrategyList> {
   return data === null ? { revision: 0, strategies: [] } : cleanStrategyList(data);
 }
 
-/** Saves the whole list over the version that was read. Publication dates come from what is stored, never from the panel. */
-export async function saveStrategies(siteId: string, value: unknown): Promise<StrategyList> {
+/**
+ * Saves the whole list. The last save wins: if somebody saved after the panel read the list, it is written over the stored version anyway and
+ * `overwrote` says so, so the panel can warn. Publication dates come from what is stored, never from the panel.
+ */
+export async function saveStrategies(siteId: string, value: unknown): Promise<StrategyList & { overwrote: boolean }> {
   const sent = cleanStrategyList(value);
-  const list = { ...sent, strategies: stampPublished((await readStrategies(siteId)).strategies, sent.strategies, new Date()) };
-  const next = { ...list, revision: list.revision + 1 };
-  if (!await siteDocument("strategies", siteId).save(next, list.revision)) throw new StrategyConflictError("Otra persona hizo cambios en las estrategias. Recargá la página antes de guardar.");
-  return next;
+  // A few tries: another save may land between the read and the write.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const stored = await readStrategies(siteId);
+    const next = { ...sent, strategies: stampPublished(stored.strategies, sent.strategies, new Date()), revision: stored.revision + 1 };
+    if (await siteDocument("strategies", siteId).save(next, stored.revision)) return { ...next, overwrote: stored.revision !== sent.revision };
+  }
+  throw new StrategyConflictError("Otras personas están guardando cambios en este momento. Probá de nuevo.");
 }
 
 /**

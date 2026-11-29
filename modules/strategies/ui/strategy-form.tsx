@@ -1,8 +1,8 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { EditorFrame, ImageField } from "@/platform/panel";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { EditorFrame, ImageField, usePanel } from "@/platform/panel";
 import {
   severities,
   severityInfo,
@@ -16,13 +16,19 @@ import { SolutionPicker } from "./solution-picker";
 import type { Solutions } from "./use-strategies";
 
 type Example = { key: number; text: string };
+type LeaveChoice = "save" | "discard" | "stay";
 let exampleKey = 0;
 const examplesOf = (items: string[]) =>
   (items.length ? items : [""]).map((text) => ({ key: exampleKey++, text }));
+/** What the form would store, to tell whether anything changed since it opened. */
+const snapshot = (strategy: Strategy, examples: string[]) =>
+  JSON.stringify({ ...strategy, examples: examples.length ? examples : [""] });
 
 /**
  * Edits one strategy in the side sheet: its two pictures, name, severity, description, examples and its solution (a text and the
  * voces sagradas that solve it, both optional). `save` stores the whole list and throws a message for the person; the server checks everything again.
+ * Leaving with unsaved changes (a click outside the sheet, Escape, the X, Cancelar, another section, closing the tab) asks first:
+ * save, discard or keep editing. The question is registered in the panel's `flushRef`, so whoever closes the form waits for the answer.
  */
 export function StrategyForm({
   siteId,
@@ -49,6 +55,17 @@ export function StrategyForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const { flushRef } = usePanel();
+  const formRef = useRef<HTMLFormElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dirtyRef = useRef(false);
+  const busyRef = useRef(false);
+  const answer = useRef<((choice: LeaveChoice) => void) | null>(null);
+  const pending = useRef<Promise<boolean> | null>(null);
+  const dirty =
+    snapshot(draft, examples.map((e) => e.text)) !==
+    snapshot(strategy, strategy.examples);
   const title = draft.name || "Nueva estrategia";
   const set = <K extends keyof Strategy>(key: K, value: Strategy[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -56,24 +73,127 @@ export function StrategyForm({
     setUploading((count) => count + (on ? 1 : -1));
 
   const run = async (next: StrategyList, message: string) => {
+    busyRef.current = true;
     setBusy(true);
     setError("");
     try {
       await save(next, message);
+      dirtyRef.current = false;
       onDone();
+      return true;
     } catch (failure) {
       setError((failure as Error).message);
       setBusy(false);
+      return false;
+    } finally {
+      busyRef.current = false;
     }
   };
   const submit = () => {
     const name = draft.name.trim() || "la estrategia";
     const verb = isNew ? "creó" : "guardó";
-    void run(
+    return run(
       withStrategy(list, { ...draft, examples: examples.map((e) => e.text) }),
       `Se ${verb} ${name}${draft.published ? "" : " como borrador"}.`,
     );
   };
+
+  // The leave question outlives the render that asked it, so it reads the latest state through refs.
+  const submitRef = useRef(submit);
+  useEffect(() => {
+    dirtyRef.current = dirty;
+    submitRef.current = submit;
+  });
+
+  /** Resolves true when it is fine to close: nothing changed, the changes were saved, or the person chose to discard them. */
+  const leave = useCallback((): Promise<boolean> => {
+    if (busyRef.current) return Promise.resolve(false);
+    if (!dirtyRef.current) return Promise.resolve(true);
+    if (pending.current) return pending.current;
+    pending.current = (async () => {
+      const choice = await new Promise<LeaveChoice>((resolve) => {
+        answer.current = resolve;
+        setAsking(true);
+      });
+      pending.current = null;
+      if (choice === "stay") return false;
+      if (choice === "discard") {
+        dirtyRef.current = false;
+        return true;
+      }
+      // Guardar: the browser's own checks first (the name is required), then the server's.
+      setConfirmDelete(false);
+      if (formRef.current && !formRef.current.reportValidity()) return false;
+      return submitRef.current();
+    })();
+    return pending.current;
+  }, []);
+  const choose = (choice: LeaveChoice) => {
+    const resolve = answer.current;
+    answer.current = null;
+    setAsking(false);
+    resolve?.(choice);
+  };
+  const close = () => {
+    void leave().then((ok) => {
+      if (ok) onDone();
+    });
+  };
+
+  useEffect(() => {
+    flushRef.current = leave;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (dirtyRef.current || busyRef.current) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      flushRef.current = async () => true;
+      answer.current?.("stay");
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [flushRef, leave]);
+  // A native modal dialog sits in the top layer, above the sheet, while staying inside it for the sheet's focus trap.
+  useEffect(() => {
+    const element = dialogRef.current;
+    if (asking && element && !element.open) element.showModal();
+    if (!asking && element?.open) element.close();
+  }, [asking]);
+
+  const leaveDialog = (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="strategy-leave-title"
+      aria-describedby="strategy-leave-text"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-bg p-5 text-ink shadow-lift backdrop:bg-ink/32"
+      onCancel={(event) => {
+        event.preventDefault();
+        choose("stay");
+      }}
+    >
+      <div className="grid gap-3">
+        <h3 id="strategy-leave-title" className="m-0 text-lg font-semibold">
+          Hay cambios sin guardar
+        </h3>
+        <p id="strategy-leave-text" className="m-0 text-muted">
+          Si cerrás sin guardar, se pierde lo que cambiaste en {title}.
+        </p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="danger" onClick={() => choose("discard")}>
+            Descartar
+          </Button>
+          <Button autoFocus onClick={() => choose("stay")}>
+            Seguir editando
+          </Button>
+          <Button variant="primary" onClick={() => choose("save")}>
+            Guardar
+          </Button>
+        </div>
+      </div>
+    </dialog>
+  );
 
   if (confirmDelete)
     return (
@@ -105,6 +225,7 @@ export function StrategyForm({
             </Button>
           </div>
         </div>
+        {leaveDialog}
       </EditorFrame>
     );
 
@@ -112,14 +233,15 @@ export function StrategyForm({
   return (
     <EditorFrame
       title={isNew ? "Nueva estrategia" : title}
-      onClose={onDone}
+      onClose={close}
       onDelete={isNew ? undefined : () => setConfirmDelete(true)}
     >
       <form
+        ref={formRef}
         className="grid gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          submit();
+          void submit();
         }}
       >
         <div className="grid gap-4 sm:grid-cols-2">
@@ -310,10 +432,11 @@ export function StrategyForm({
           <Button type="submit" variant="primary" disabled={disabled}>
             {busy ? "Guardando…" : uploading ? "Subiendo imagen…" : "Guardar"}
           </Button>
-          <Button disabled={busy} onClick={onDone}>
+          <Button disabled={busy} onClick={close}>
             Cancelar
           </Button>
         </div>
+        {leaveDialog}
       </form>
     </EditorFrame>
   );
