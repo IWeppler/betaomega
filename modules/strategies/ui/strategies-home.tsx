@@ -19,8 +19,9 @@ export function StrategiesHome({
           className="m-0 w-full font-display text-[clamp(1.75rem,8vw,5.5rem)]/none font-bold whitespace-nowrap text-ink"
         />
         <p className="m-0 max-w-2xl text-xl text-balance text-muted">
-          No hace falta el nombre de la estrategia: con solo leer la descripción
-          te vas a dar cuenta.
+          Si usted conociendo como actuan estas estrategias algoritmicas sigue
+          actuando de la misma manera, ya no es mas una victima, es complice del
+          mal que le rodea
         </p>
         {strategies.length > 0 && (
           <p className="m-0 text-sm font-semibold text-ink tabular-nums">
