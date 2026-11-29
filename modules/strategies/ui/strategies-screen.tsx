@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { EmptyState, PageHeader, Paged, SearchBox, SideSheet, useSite } from "@/platform/panel";
+import { EmptyState, PageHeader, Paged, SearchBox, SideSheet, usePanel, useSite } from "@/platform/panel";
 import { offerUndo } from "@/shared/ui/undo";
 import { blankStrategy, cleanStrategyList, psalmOf, severityInfo, solutionsOf, sortStrategies, type Strategy, type StrategyList, type StrategySort, type StrategySortKey } from "../domain/strategy";
 import { Button, Notice } from "./controls";
@@ -15,6 +15,7 @@ const searchText = (text: string) => text.normalize("NFD").replace(/\p{Diacritic
 /** The panel section of a strategy site: a sortable table, a search, and each strategy's form in the side sheet. */
 export function StrategiesScreen() {
   const site = useSite();
+  const { flushRef } = usePanel();
   const { url, list, setList, solutions, error, load } = useStrategies(site.id);
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<StrategySort>({ key: "name", ascending: true });
@@ -55,8 +56,8 @@ export function StrategiesScreen() {
         {rows.length > 0 && <Paged rows={rows} resetKey={`${filter}|${sort.key}|${sort.ascending}`}>{shown =>
           <StrategyTable rows={shown} sort={sort} onSort={changeSort} solutionsOf={voicesOf} selected={editing?.strategy.id} onOpen={strategy => setEditing({ strategy, isNew: false })} />}</Paged>}
       </section>)}
-    {/* The same side sheet as the other lists; closing it drops what was not saved, like Cancelar. */}
-    <SideSheet onClose={() => setEditing(null)}>
+    {/* The same side sheet as the other lists. A click outside or Escape asks the open form first (save, discard or keep editing). */}
+    <SideSheet onClose={() => void flushRef.current().then(ok => { if (ok) setEditing(null); })}>
       {list && editing && <StrategyForm key={editing.strategy.id} siteId={site.id} list={list} strategy={editing.strategy} isNew={editing.isNew} solutions={solutions} save={save} onDone={() => setEditing(null)} />}
     </SideSheet>
   </>;
