@@ -29,10 +29,19 @@ export function StrategyCard({ strategy, priority = false }: { strategy: Strateg
   useEffect(() => {
     const element = card.current;
     if (!portal || !element || !matchMedia("(hover: none)").matches) return;
-    // The middle fifth of the screen: a card opens while it crosses it.
+    // The middle fifth of the screen: a card opens while it crosses it, but only once the person has scrolled, never on arrival.
     const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "-40% 0px -40% 0px" });
-    observer.observe(element);
-    return () => observer.disconnect();
+    const start = () => {
+      if (window.scrollY <= 0) return;
+      window.removeEventListener("scroll", start);
+      observer.observe(element);
+    };
+    window.addEventListener("scroll", start, { passive: true });
+    start();
+    return () => {
+      window.removeEventListener("scroll", start);
+      observer.disconnect();
+    };
   }, [portal]);
 
   return <Link ref={card} href={`/${strategy.slug}`} data-open={inView || undefined} className="group grid content-start gap-3 no-underline">
