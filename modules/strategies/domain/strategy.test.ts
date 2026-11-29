@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blankStrategy, bySeverity, cleanStrategyList, excerptOf, matchesQuery, searchKeyOf, psalmOf, sortStrategies, publishedStrategies, solutionsOf, stampPublished, StrategyValidationError, withoutStrategy, withStrategy, type Strategy } from "./strategy.ts";
+import { applyStrategyChange, blankStrategy, bySeverity, cleanStrategyChange,cleanStrategyList, excerptOf, matchesQuery, searchKeyOf, psalmOf, sortStrategies, publishedStrategies, solutionsOf, stampPublished, StrategyValidationError, withoutStrategy, withStrategy, type Strategy } from "./strategy.ts";
 
 const cover = "/api/images/katawmgil/0b4b2b7e-1d9a-4c3e-9a51-6c2f0e4d8a11.webp";
 const hover = "/api/images/katawmgil/8f1d2c3b-4a5e-4f60-8b7c-9d0e1f2a3b4c.webp";
@@ -110,6 +110,45 @@ test("guardar una nueva la pone primera y quitarla la saca", () => {
   assert.deepEqual(added.strategies.map(s => s.id), ["b", "a"]);
   assert.equal(withStrategy(added, complete({ id: "a", name: "Otro" })).strategies[1].name, "Otro");
   assert.deepEqual(withoutStrategy(added, "a").strategies.map(s => s.id), ["b"]);
+});
+
+test("dos personas que editan estrategias distintas no se pisan", () => {
+  const now = new Date("2026-11-29T12:00:00Z");
+  const a = complete({ id: "a", slug: "a", name: "Uno" });
+  const b = complete({ id: "b", slug: "b", name: "Dos" });
+  const stored = cleanStrategyList({ revision: 4, severityScale: 2, strategies: [a, b] });
+  // Somebody saved "a" after this person read the list; this person only sends "b", from the version they opened.
+  const theirs = applyStrategyChange(stored, { id: "a", strategy: { ...a, name: "Uno editado" }, base: a }, now).list!;
+  const mine = applyStrategyChange(theirs, { id: "b", strategy: { ...b, name: "Dos editado" }, base: b }, now).list!;
+  assert.deepEqual(mine.strategies.map(s => s.name), ["Uno editado", "Dos editado"]);
+  const added = applyStrategyChange(mine, { id: "c", strategy: complete({ id: "c", name: "Tres nueva" }), base: null }, now).list!;
+  assert.equal(added.strategies[0].slug, "tres-nueva");
+  assert.deepEqual(applyStrategyChange(added, { id: "c", strategy: null, base: added.strategies[0] }, now).list!.strategies.map(s => s.id), ["a", "b"]);
+});
+
+test("editar la misma estrategia que otra persona cambió avisa en vez de pisar", () => {
+  const now = new Date("2026-11-29T12:00:00Z");
+  const a = complete({ id: "a", slug: "a", name: "Uno" });
+  const stored = cleanStrategyList({ revision: 1, severityScale: 2, strategies: [{ ...a, name: "Cambio de otra persona" }] });
+  const result = applyStrategyChange(stored, { id: "a", strategy: { ...a, name: "Lo mío" }, base: a }, now);
+  assert.equal(result.list, undefined);
+  assert.equal(result.conflict?.name, "Cambio de otra persona");
+  const forced = applyStrategyChange(stored, { id: "a", strategy: { ...a, name: "Lo mío", slug: "otra" }, base: a, force: true }, now).list!;
+  assert.equal(forced.strategies[0].name, "Lo mío");
+  assert.equal(forced.strategies[0].slug, "a", "la dirección guardada no cambia");
+  // Deleted by somebody else: the conflict carries null.
+  assert.deepEqual(applyStrategyChange(cleanStrategyList({ revision: 1, severityScale: 2, strategies: [] }), { id: "a", strategy: a, base: a }, now), { conflict: null });
+  // The publication date is the server's: a base that only differs in it is the same version.
+  const dated = cleanStrategyList({ revision: 1, severityScale: 2, strategies: [{ ...a, publishedAt: "2026-01-01T00:00:00.000Z" }] });
+  assert.ok(applyStrategyChange(dated, { id: "a", strategy: a, base: a }, now).list);
+});
+
+test("un cambio del panel se valida y no puede apuntar a otra estrategia", () => {
+  const a = complete({ id: "a" });
+  assert.equal(cleanStrategyChange({ id: "a", strategy: a, base: null }).strategy?.id, "a");
+  assert.equal(cleanStrategyChange({ id: "a", strategy: null, base: a }).strategy, null);
+  assert.throws(() => cleanStrategyChange({ id: "b", strategy: a, base: null }), StrategyValidationError);
+  assert.throws(() => cleanStrategyChange({ strategy: a }), StrategyValidationError);
 });
 
 test("el número de salmo sale del final del nombre de la voz", () => {

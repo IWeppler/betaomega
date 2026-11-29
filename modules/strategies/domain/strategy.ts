@@ -1,5 +1,6 @@
 // The strategies of Katawmgil: the algorithms people follow when they do things wrong. Pure code shared by the panel, the API and the public
-// site. Each site keeps its whole list as one app_data document, `strategies:<site>`, edited whole and never queried by parts.
+// site. Each site keeps its whole list as one app_data document, `strategies:<site>`, never queried by parts. The panel sends one strategy
+// at a time (`applyStrategyChange`), so several people can edit at once.
 
 export const severities = ["leve", "grave", "extremo"] as const;
 export type Severity = (typeof severities)[number];
@@ -272,3 +273,49 @@ export function withStrategy(list: StrategyList, strategy: Strategy): StrategyLi
 }
 
 export const withoutStrategy = (list: StrategyList, id: string): StrategyList => ({ ...list, strategies: list.strategies.filter(s => s.id !== id) });
+
+/**
+ * One edit from the panel: `strategy` is the new version of the strategy with that id, or null to delete it; `base` is the version the person
+ * started from, or null when it did not exist. Only that strategy is sent, so people editing different strategies never overwrite each other.
+ * `force` saves even when somebody else changed it since `base`.
+ */
+export type StrategyChange = { id: string; strategy: Strategy | null; base: Strategy | null; force?: boolean };
+
+/** Checks an edit that came from the panel. Throws a message for the person. */
+export function cleanStrategyChange(value: unknown): StrategyChange {
+  if (!value || typeof value !== "object" || Array.isArray(value)) fail("Cambio inválido.");
+  const data = value as Record<string, unknown>;
+  if (typeof data.id !== "string" || !data.id || data.id.length > 100) fail("Cambio inválido.");
+  const version = (item: unknown) => {
+    if (item === null || item === undefined) return null;
+    const strategy = cleanStrategy(item, severityScale);
+    if (strategy.id !== data.id) fail("Cambio inválido.");
+    return strategy;
+  };
+  return { id: data.id, strategy: version(data.strategy), base: version(data.base), force: data.force === true };
+}
+
+/** Whether two versions of a strategy are the same, leaving out the publication date, which only the server writes. */
+export function sameVersion(a: Strategy | null | undefined, b: Strategy | null | undefined) {
+  const plain = (s: Strategy | null | undefined) => {
+    if (!s) return null;
+    const rest: Strategy = { ...s };
+    delete rest.publishedAt;
+    return JSON.stringify(rest);
+  };
+  return plain(a) === plain(b);
+}
+
+/**
+ * Applies an edit to the stored list. When somebody else changed or deleted that strategy after the person opened it (and the edit is not
+ * forced), nothing is applied and `conflict` carries what is stored now (null when it was deleted). Otherwise the list comes back checked,
+ * with the publication dates decided here and the revision unchanged: the caller saves it.
+ */
+export function applyStrategyChange(stored: StrategyList, change: StrategyChange, now: Date): { list: StrategyList; conflict?: undefined } | { conflict: Strategy | null; list?: undefined } {
+  const current = stored.strategies.find(s => s.id === change.id) ?? null;
+  if (!change.force && !sameVersion(current, change.base)) return { conflict: current };
+  // A stored strategy keeps its address whatever the panel sent, so shared links keep working.
+  const edited = change.strategy ? withStrategy(stored, { ...change.strategy, slug: current?.slug ?? change.strategy.slug }) : withoutStrategy(stored, change.id);
+  const list = cleanStrategyList({ ...edited, severityScale });
+  return { list: { ...list, strategies: stampPublished(stored.strategies, list.strategies, now) } };
+}

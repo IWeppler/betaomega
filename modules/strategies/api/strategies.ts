@@ -1,7 +1,7 @@
 import { isAdmin, sameOrigin } from "@/platform/auth/server";
-import { getPanelSite, publicTags, refreshPublic } from "@/platform/sites/server";
+import { getPanelSite, publicTags, refreshPublic, refreshPublicPage } from "@/platform/sites/server";
 import { StrategyValidationError } from "../domain/strategy";
-import { readSolutions, readStrategies, saveStrategies, StrategyConflictError } from "../data/strategies";
+import { changeStrategy, readSolutions, readStrategies, StrategyConflictError } from "../data/strategies";
 import { voteTotals } from "../data/votes";
 
 // The panel's reads and saves of a strategy site's list (docs/PATTERNS.md, pattern 8).
@@ -42,16 +42,25 @@ export async function getStrategies(_request: Request, context: SiteContext) {
   } catch (error) { return failure(error, "leer las estrategias"); }
 }
 
-/** PUT the whole list, with the revision that was read. The public site sees the change on the next visit. */
-export async function putStrategies(request: Request, context: SiteContext) {
+/**
+ * PATCH one strategy: `{ id, strategy, base, force? }` (see StrategyChange), never the whole list. Answers `{ list }` with the stored list, or
+ * 409 with `{ error, conflict, list }` when somebody else changed that strategy since `base`. The public site sees the change on the next visit.
+ */
+export async function patchStrategy(request: Request, context: SiteContext) {
   if (!sameOrigin(request) || !await isAdmin()) return fail(403, "Ingresá como administrador para guardar.");
   const found = await strategySite(context);
   if (!found) return fail(404, "Sitio no encontrado.");
   try {
     const body = await request.text();
-    if (body.length > 3_000_000) return fail(413, "Las estrategias son demasiado largas.");
-    const stored = await saveStrategies(found.site.id, JSON.parse(body));
+    if (body.length > 200_000) return fail(413, "La estrategia es demasiado larga.");
+    const { list, conflict, slugs = [] } = await changeStrategy(found.site.id, JSON.parse(body));
+    if (conflict !== undefined) {
+      const error = conflict ? `Otra persona cambió ${conflict.name} mientras la editabas.` : "Otra persona eliminó esta estrategia mientras la editabas.";
+      return Response.json({ error, conflict, list }, { status: 409, headers: noStore });
+    }
     refreshPublic(publicTags.strategies);
-    return Response.json(stored, { headers: noStore });
-  } catch (error) { return failure(error, "guardar las estrategias"); }
+    // Its own page too: a "not found" cached before it was published is not reached by the tag (app/estrategias/[site]/[slug]).
+    for (const slug of slugs) refreshPublicPage(`/estrategias/${found.site.id}/${slug}`);
+    return Response.json({ list }, { headers: noStore });
+  } catch (error) { return failure(error, "guardar la estrategia"); }
 }

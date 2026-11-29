@@ -1,5 +1,5 @@
 import "server-only";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 // Public pages (store, recipe list and recipe pages) are ISR. Every visit after the window starts a background render, so a short window
 // costs CPU on Vercel even when nothing changed. The window is long and the panel's writes invalidate what they touch instead.
@@ -23,4 +23,12 @@ export const publicTags = {
  */
 export function refreshPublic(...tags: (typeof publicTags)[keyof typeof publicTags][]) {
   for (const tag of tags) revalidateTag(tag, { expire: 0 });
+}
+
+/**
+ * One public page by its internal path (`/estrategias/<site>/<slug>`), for a page the tags may not reach: a "not found" kept from before the
+ * item was published is not refreshed by its data's tag, and would stay for the whole window.
+ */
+export function refreshPublicPage(path: string) {
+  revalidatePath(path);
 }

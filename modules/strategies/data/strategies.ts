@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { siteDocument } from "@/platform/db";
 import { listPublishedProducts, readProducts } from "@/platform/products/server";
 import { getSite, publicRevalidate, publicTags } from "@/platform/sites/server";
-import { cleanStrategyList, publishedStrategies, stampPublished, type Solution, type Strategy, type StrategyList } from "../domain/strategy";
+import { applyStrategyChange, cleanStrategyChange, cleanStrategyList, publishedStrategies, type Solution, type Strategy, type StrategyList } from "../domain/strategy";
 
 // The list is the `strategies:<site>` document of app_data. The public pages read it through a cache of the public window; the panel's saves
 // invalidate it (api/strategies.ts), and a change made straight in the base shows within the hour.
@@ -17,16 +17,21 @@ export async function readStrategies(siteId: string): Promise<StrategyList> {
 }
 
 /**
- * Saves the whole list. The last save wins: if somebody saved after the panel read the list, it is written over the stored version anyway and
- * `overwrote` says so, so the panel can warn. Publication dates come from what is stored, never from the panel.
+ * Applies one edit (one strategy saved or deleted) on top of what is stored, so the other strategies stay as whoever saved them last left them.
+ * When somebody else changed that same strategy after the person opened it, nothing is saved and `conflict` carries the stored version (null if
+ * it was deleted), with the stored list. Publication dates come from what is stored, never from the panel.
  */
-export async function saveStrategies(siteId: string, value: unknown): Promise<StrategyList & { overwrote: boolean }> {
-  const sent = cleanStrategyList(value);
-  // A few tries: another save may land between the read and the write.
+export async function changeStrategy(siteId: string, value: unknown): Promise<{ list: StrategyList; conflict?: Strategy | null; slugs?: string[] }> {
+  const change = cleanStrategyChange(value);
+  // A few tries: another save may land between the read and the write; each try applies the edit again on the newer list.
   for (let attempt = 0; attempt < 3; attempt++) {
     const stored = await readStrategies(siteId);
-    const next = { ...sent, strategies: stampPublished(stored.strategies, sent.strategies, new Date()), revision: stored.revision + 1 };
-    if (await siteDocument("strategies", siteId).save(next, stored.revision)) return { ...next, overwrote: stored.revision !== sent.revision };
+    const result = applyStrategyChange(stored, change, new Date());
+    if (!result.list) return { list: stored, conflict: result.conflict };
+    const next = { ...result.list, revision: stored.revision + 1 };
+    // The addresses of the page that changed, before and after, so the caller can refresh it.
+    const slugs = [stored, next].map(list => list.strategies.find(s => s.id === change.id)?.slug).filter((slug): slug is string => !!slug);
+    if (await siteDocument("strategies", siteId).save(next, stored.revision)) return { list: next, slugs: [...new Set(slugs)] };
   }
   throw new StrategyConflictError("Otras personas están guardando cambios en este momento. Probá de nuevo.");
 }

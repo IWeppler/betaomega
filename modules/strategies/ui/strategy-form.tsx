@@ -6,14 +6,12 @@ import { EditorFrame, ImageField, usePanel } from "@/platform/panel";
 import {
   severities,
   severityInfo,
-  withoutStrategy,
-  withStrategy,
   type Strategy,
-  type StrategyList,
+  type StrategyChange,
 } from "../domain/strategy";
 import { Button, Field, fieldClass, Notice } from "./controls";
 import { SolutionPicker } from "./solution-picker";
-import type { Solutions } from "./use-strategies";
+import { StrategyConflict, type Solutions } from "./use-strategies";
 
 type Example = { key: number; text: string };
 type LeaveChoice = "save" | "discard" | "stay";
@@ -26,27 +24,31 @@ const snapshot = (strategy: Strategy, examples: string[]) =>
 
 /**
  * Edits one strategy in the side sheet: its two pictures, name, severity, description, examples and its solution (a text and the
- * voces sagradas that solve it, both optional). `save` stores the whole list and throws a message for the person; the server checks everything again.
- * Leaving with unsaved changes (a click outside the sheet, Escape, the X, Cancelar, another section, closing the tab) asks first:
+ * voces sagradas that solve it, both optional). `save` sends only this strategy, with the version it was opened from, and throws a message for
+ * the person; the server checks everything again. When somebody else changed or deleted it meanwhile, the form says so and lets the person
+ * load their version, or save (or delete) anyway. Leaving with unsaved changes (a click outside the sheet, Escape, the X, Cancelar, another section, closing the tab) asks first:
  * save, discard or keep editing. The question is registered in the panel's `flushRef`, so whoever closes the form waits for the answer.
  */
 export function StrategyForm({
   siteId,
-  list,
-  strategy,
+  strategy: opened,
   isNew,
   solutions,
   save,
   onDone,
 }: {
   siteId: string;
-  list: StrategyList;
   strategy: Strategy;
   isNew: boolean;
   solutions: Solutions | null;
-  save: (next: StrategyList, message: string) => Promise<void>;
+  save: (change: StrategyChange, message: string) => Promise<void>;
   onDone: () => void;
 }) {
+  // The version the edit starts from: what was opened, or somebody else's after "Ver su versión". `exists` is false for a new one.
+  const [origin, setOrigin] = useState({ strategy: opened, exists: !isNew });
+  const strategy = origin.strategy;
+  // Somebody else changed (current) or deleted (null) this strategy after it was opened; undefined when there is no conflict.
+  const [conflict, setConflict] = useState<Strategy | null | undefined>(undefined);
   const [draft, setDraft] = useState(strategy);
   const [examples, setExamples] = useState<Example[]>(() =>
     examplesOf(strategy.examples),
@@ -72,30 +74,50 @@ export function StrategyForm({
   const onBusy = (on: boolean) =>
     setUploading((count) => count + (on ? 1 : -1));
 
-  const run = async (next: StrategyList, message: string) => {
+  const run = async (next: Strategy | null, message: string, force = false) => {
     busyRef.current = true;
     setBusy(true);
     setError("");
+    setConflict(undefined);
     try {
-      await save(next, message);
+      await save({ id: opened.id, strategy: next, base: origin.exists ? origin.strategy : null, force }, message);
       dirtyRef.current = false;
       onDone();
       return true;
     } catch (failure) {
-      setError((failure as Error).message);
       setBusy(false);
+      // Deleting one that somebody else already deleted: nothing left to do.
+      if (failure instanceof StrategyConflict && !next && !failure.current) {
+        dirtyRef.current = false;
+        onDone();
+        return true;
+      }
+      if (failure instanceof StrategyConflict) setConflict(failure.current);
+      else setError((failure as Error).message);
       return false;
     } finally {
       busyRef.current = false;
     }
   };
-  const submit = () => {
+  const submit = (force = false) => {
     const name = draft.name.trim() || "la estrategia";
-    const verb = isNew ? "creó" : "guardó";
+    const verb = origin.exists ? "guardó" : "creó";
     return run(
-      withStrategy(list, { ...draft, examples: examples.map((e) => e.text) }),
+      { ...draft, examples: examples.map((e) => e.text) },
       `Se ${verb} ${name}${draft.published ? "" : " como borrador"}.`,
+      force,
     );
+  };
+  /** Drops this person's changes and goes on from what the other person saved. */
+  const takeTheirs = (current: Strategy) => {
+    setOrigin({ strategy: current, exists: true });
+    setDraft(current);
+    setExamples(examplesOf(current.examples));
+    setConflict(undefined);
+  };
+  const leaveUnsaved = () => {
+    dirtyRef.current = false;
+    onDone();
   };
 
   // The leave question outlives the render that asked it, so it reads the latest state through refs.
@@ -162,6 +184,32 @@ export function StrategyForm({
     if (!asking && element?.open) element.close();
   }, [asking]);
 
+  const conflictNotice = conflict !== undefined && (
+    <div className="grid gap-3 rounded-card border border-line-strong bg-sunken p-4" role="alert">
+      <p className="m-0 text-ink">
+        {conflict
+          ? `Otra persona cambió ${conflict.name} mientras la editabas. Podés ver su versión (se descarta lo tuyo) o ${confirmDelete ? "eliminarla igual" : "guardar la tuya encima de la suya"}.`
+          : "Otra persona eliminó esta estrategia mientras la editabas. Podés volver a crearla con tus cambios o cerrar sin guardar."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {conflict ? (
+          <>
+            <Button disabled={busy} onClick={() => { setConfirmDelete(false); takeTheirs(conflict); }}>Ver su versión</Button>
+            <Button variant={confirmDelete ? "danger" : "primary"} disabled={busy}
+              onClick={() => void (confirmDelete ? run(null, `Se eliminó ${title}.`, true) : submit(true))}>
+              {confirmDelete ? "Eliminar igual" : "Guardar igual"}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button disabled={busy} onClick={leaveUnsaved}>Cerrar sin guardar</Button>
+            <Button variant="primary" disabled={busy} onClick={() => void submit(true)}>Volver a crearla</Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
   const leaveDialog = (
     <dialog
       ref={dialogRef}
@@ -199,7 +247,7 @@ export function StrategyForm({
     return (
       <EditorFrame
         title={`Eliminar ${title}`}
-        onClose={() => setConfirmDelete(false)}
+        onClose={() => { setConfirmDelete(false); setConflict(undefined); }}
       >
         <div className="grid gap-4">
           <p className="m-0 text-muted">
@@ -207,19 +255,15 @@ export function StrategyForm({
             aviso que aparece abajo.
           </p>
           {error && <Notice>{error}</Notice>}
+          {conflictNotice}
           <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => setConfirmDelete(false)}>
+            <Button disabled={busy} onClick={() => { setConfirmDelete(false); setConflict(undefined); }}>
               Cancelar
             </Button>
             <Button
               variant="danger"
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  withoutStrategy(list, strategy.id),
-                  `Se eliminó ${title}.`,
-                )
-              }
+              disabled={busy || conflict !== undefined}
+              onClick={() => void run(null, `Se eliminó ${title}.`)}
             >
               {busy ? "Eliminando…" : `Eliminar ${title}`}
             </Button>
@@ -428,8 +472,9 @@ export function StrategyForm({
           </span>
         </label>
         {error && <Notice>{error}</Notice>}
+        {conflictNotice}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant="primary" disabled={disabled}>
+          <Button type="submit" variant="primary" disabled={disabled || conflict !== undefined}>
             {busy ? "Guardando…" : uploading ? "Subiendo imagen…" : "Guardar"}
           </Button>
           <Button disabled={busy} onClick={close}>
