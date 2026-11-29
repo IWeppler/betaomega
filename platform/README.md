@@ -7,11 +7,11 @@ Por ahora casi todo es una **fachada**: reexporta el código legado sin moverlo,
 | Importar desde | Entorno | Qué trae |
 |---|---|---|
 | `@/platform/db` | Servidor | `siteTable`, `siteDocument`, `rpc` y sus errores, y `panelTable` solo para las tablas `panel_*`, que no son de un sitio. El cliente `supabase` crudo queda afuera a propósito. |
-| `@/platform/sites` | Cliente y servidor | `siteKinds` y los tipos de sitio. |
+| `@/platform/sites` | Cliente y servidor | `siteKinds` y los tipos de sitio, con las opciones de productos y de estrategias. |
 | `@/platform/sites/server` | Servidor | `getSite`, `listSites` (solo sitios activos: lo público) y `getPanelSite` (también los inactivos: solo detrás de una sesión). Caché pública: `publicRevalidate`, `publicTags` y `refreshPublic`, que llama toda ruta que guarde algo visible en un sitio público con ISR. |
 | `@/platform/auth` | Cliente y servidor | `canOpen`, `visibleSections`. |
 | `@/platform/auth/server` | Servidor | `isAdmin`, `sameOrigin`, `equal`. |
-| `@/platform/panel` | Pantallas del panel | `SaveForm`, `PageHeader`, `PanelContext`, `useSite`, `usePanel`, herramientas de lista, el panel lateral de edición (`SideSheet`, `EditorFrame`) y los tipos del registro del panel. |
+| `@/platform/panel` | Pantallas del panel | `SaveForm`, `PageHeader`, `PanelContext`, `useSite`, `usePanel`, herramientas de lista, el panel lateral de edición (`SideSheet`, `EditorFrame`), el campo para subir fotos (`ImageField`) y los tipos del registro del panel. |
 | `@/platform/money` | Cliente y servidor | Centavos, `percentOf` (el redondeo único), `formatCents` y la lectura de precios escritos por una persona (`centsFromPesos`, `pesosFromCents`). No es fachada: es código propio y puro. Desde `domain/` se importa por ruta relativa con extensión `.ts`. |
 | `@/platform/catalog` | Cliente y servidor | Tipos, validación, datos iniciales y reglas de visualización del catálogo existente. La adaptación valida documentos por esta entrada. `@/platform/catalog/store` expone los adaptadores de tienda/carrito para el servidor y las pruebas; `@/platform/catalog/server` expone `readCatalog` con `server-only`. Los componentes cliente usan solo la entrada principal. |
 

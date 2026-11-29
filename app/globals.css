@@ -27,6 +27,10 @@
   --color-night-ink: #f6ede1;
   --color-night-muted: #d3bfae;
   --color-sand: #f3ebdf;
+  /* Difficulty of a strategy (modules/strategies), the same in every theme: only its marks take the colour; the word says it in text. */
+  --color-severity-leve: #eab308;
+  --color-severity-media: #f97316;
+  --color-severity-grave: #dc2626;
   /* Amber and red are reserved for warnings and errors. */
   --color-warn-bg: #fff3d6;
   --color-warn-line: #d9942a;
@@ -210,6 +214,34 @@
     --radius-field: 14px;
     --font-display: var(--font-product-display), "Arial Narrow", sans-serif;
     --font-text: var(--font-product-text), system-ui, sans-serif;
+  }
+  /* Strategy sites (Katawmgil): dark. The accent comes from sites.options; its fill keeps white text, its lighter mix is the text and focus
+     colour on the dark ground. Yellow, orange and red stay for the severities. */
+  [data-theme="estrategias"] {
+    color-scheme: dark;
+    --color-bg: #0c0c0e;
+    --color-surface: #151518;
+    --color-sidebar: #151518;
+    --color-surface-sidebar: #27272a;
+    --color-sunken: #1c1c20;
+    --color-ink: #f4f4f5;
+    --color-muted: #a1a1aa;
+    --color-line: #27272a;
+    --color-line-strong: #3f3f46;
+    --color-accent-text: color-mix(in srgb, var(--color-accent) 40%, white);
+    --color-accent-hover: color-mix(in srgb, var(--color-accent) 85%, white);
+    --color-accent-ink: #ffffff;
+    --color-accent-soft: color-mix(in srgb, var(--color-accent) 22%, #0c0c0e);
+    --color-accent-wash: color-mix(in srgb, var(--color-accent) 35%, #0c0c0e);
+    --color-focus: var(--color-accent-text);
+    --radius-card: 0px;
+    --radius-field: 0px;
+    --font-display: var(--font-strategy-display), system-ui, sans-serif;
+    --font-text: var(--font-strategy-text), system-ui, sans-serif;
+  }
+  /* The ground past the page's end (overscroll) and behind it is dark too. */
+  body:has([data-theme="estrategias"]) {
+    background: #0c0c0e;
   }
 }
 

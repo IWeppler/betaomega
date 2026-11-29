@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getPanelSite } from "@/lib/site-registry";
 import { SaunaSummary } from "@/modules/sauna/ui";
+import { StrategiesSummary } from "@/modules/strategies/ui";
 import { HerbSummary } from "./herb-summary";
 import { ProductSummary } from "./product-summary";
 import { RecipeSummary } from "./recipe-summary";
@@ -10,6 +11,7 @@ export default async function SummaryPage({ params }: { params: Promise<{ site: 
   const site = await getPanelSite((await params).site);
   if (!site) notFound();
   if (site.kind === "sauna") return <SaunaSummary />;
+  if (site.kind === "estrategias") return <StrategiesSummary />;
   if (site.kind === "productos") return <ProductSummary />;
   return site.kind === "recetas" ? <RecipeSummary /> : <HerbSummary />;
 }

@@ -13,6 +13,7 @@ Una **plataforma multisitio**: un mismo cliente tiene varios negocios y cada uno
 | Ñekurel | `herboristeria` | Catálogo de hierbas y tónicos, tienda con carrito por WhatsApp, vista interna para vendedores (`/equipo`). |
 | Comidas del cielo | `recetas` | Recetas, comentarios, métricas, compartir, app instalable. |
 | Purificación, Yakuchil | `productos` | Listas de productos con buscador (aguas, voces sagradas). Yakuchil suma el consejo del día (`modules/advice`) y una portada tipo noticia (`modules/voices`, opción `landing: "news"`). |
+| Katawmgil (inactivo hasta activarlo) | `estrategias` | Estrategias con las que las personas hacen las cosas mal: dos imágenes (portada y la que aparece al pasar el puntero), dificultad (leve, media, grave), descripción, ejemplos y la voz sagrada de Yakuchil que la resuelve. `modules/strategies`. |
 | Fropexio (en camino) | `sauna` | Reservas con cupos y turnos, pago de seña online y packs de sesiones. Ver [SAUNA.md](SAUNA.md). |
 | BetaOmega | — | El panel de administración. Es una app instalable (PWA); los sitios públicos no necesitan serlo. |
 
@@ -22,7 +23,7 @@ Una **plataforma multisitio**: un mismo cliente tiene varios negocios y cada uno
 |---|---|---|
 | Despliegue | **Una sola app Next en un solo proyecto de Vercel.** Todos los dominios apuntan al mismo deploy. | Un solo lugar que mantener mientras los sitios son pocos. Se separa por tipo cuando haga falta (ver [ROADMAP.md](ROADMAP.md), "Cuándo separar"). |
 | Ruteo | `proxy.ts` lee el host y **reescribe** a `/<tipo>/<sitio>/<ruta>`. | Cada sitio tiene su dominio sin que el árbol de rutas lo sepa. |
-| Árboles de rutas | Uno por **tipo** de sitio (`app/herboristeria/[site]`, `app/recetas/[site]`, `app/productos/[site]`). | Cada tipo tiene páginas distintas. El parámetro `site` elige datos y marca. |
+| Árboles de rutas | Uno por **tipo** de sitio (`app/herboristeria/[site]`, `app/recetas/[site]`, `app/productos/[site]`, `app/sauna/[site]`, `app/estrategias/[site]`). | Cada tipo tiene páginas distintas. El parámetro `site` elige datos y marca. |
 | Registro de sitios | Tabla `sites` en Supabase, con la lista de `lib/sites.ts` como respaldo. | Sumar un sitio no debería exigir un deploy, y los sitios no caen si la base no responde. |
 | Datos | Supabase (Postgres) por su API REST con la **clave secreta**, solo desde el servidor. | El navegador nunca habla con la base. |
 | Organización del código | **Monolito modular por funcionalidad** con regla de dependencia (`app → modules → platform → shared`). Solo el sauna en adelante; lo existente no se migra. | Todo lo de una funcionalidad queda junto y las dependencias se verifican con `eslint`. No es FSD puro (choca con `app/` de Next y no cubre el servidor) ni orientado a objetos con clases (el límite servidor/cliente de Next exige objetos simples). |
@@ -103,7 +104,7 @@ app  →  modules  →  platform  →  shared
 - Rutas públicas: `app/<tipo>/[site]/…/page.tsx` importa la pantalla de `@/modules/<m>/ui` y le pasa el sitio.
 - Rutas del panel: `app/panel/[site]/<sección>/page.tsx` es una línea que monta una pantalla de `@/modules/<m>/ui`. El módulo declara sus secciones en `panel.tsx` y `app/panel/[site]/kinds.tsx` las registra en `panelKinds`.
 - APIs: `app/api/sites/[site]/<m>/…/route.ts` es una línea que delega en `@/modules/<m>/server`.
-- Las rutas del panel son **compartidas por todos los tipos** (`app/panel/[site]/<sección>`): el nombre de una sección tiene que ser único en todo el panel. Hoy `categorias` y `sitio` las usan dos tipos de sitio a propósito. `consejos` (Zanshei, `modules/advice`) es de productos y solo aparece si las opciones del sitio tienen `advice`. `opiniones` (Comentarios) y `estadisticas` (Métricas), de `modules/voices`, son de productos y solo aparecen con `landing: "news"`: recetas ya usa `comentarios` y `metricas`. El sauna usa nombres propios (`agenda`, `reservas`, `horarios-precios`, `packs`, `codigos`, `politicas`, `pagos`, `ajustes`).
+- Las rutas del panel son **compartidas por todos los tipos** (`app/panel/[site]/<sección>`): el nombre de una sección tiene que ser único en todo el panel. Hoy `categorias` y `sitio` las usan dos tipos de sitio a propósito. `consejos` (Zanshei, `modules/advice`) es de productos y solo aparece si las opciones del sitio tienen `advice`. `opiniones` (Comentarios) y `estadisticas` (Métricas), de `modules/voices`, son de productos y solo aparecen con `landing: "news"`: recetas ya usa `comentarios` y `metricas`. `estrategias` es de Katawmgil (`modules/strategies`). El sauna usa nombres propios (`agenda`, `reservas`, `horarios-precios`, `packs`, `codigos`, `politicas`, `pagos`, `ajustes`).
 
 **Dónde va cada cosa:** la tabla completa está en [CONVENTIONS.md §3](CONVENTIONS.md).
 
@@ -166,7 +167,7 @@ La regla es separar **lógica pura** (sin red ni `next/*`, con tests) de **almac
 
 Hay **dos formas** de guardar, a propósito:
 
-1. **Documento JSON en `app_data`** (`key`, `data`, `revision`): catálogo de Ñekurel (`catalog`), uso (`usage`), ajustes de sitio (`site:<id>`), productos (`products:<id>`), libro del consejo del día (`advice:<id>`, hoy solo Yakuchil). Con control de versión optimista por `revision`. Sirve cuando el dato se edita entero y no se consulta por partes.
+1. **Documento JSON en `app_data`** (`key`, `data`, `revision`): catálogo de Ñekurel (`catalog`), uso (`usage`), ajustes de sitio (`site:<id>`), productos (`products:<id>`), libro del consejo del día (`advice:<id>`, hoy solo Yakuchil), estrategias (`strategies:<id>`, Katawmgil; las soluciones guardan solo los ids de las voces sagradas de `products:<sitio de soluciones>` (hasta 10, en orden), y el sitio público lee sus nombres y direcciones de ahí). Con control de versión optimista por `revision`. Sirve cuando el dato se edita entero y no se consulta por partes.
 2. **Tablas relacionales**: `recipes`, `recipe_comments`, `site_metrics`, `voice_comments`, `voice_metrics` (comentarios y métricas de las voces sagradas; `voice_id` es el id de la voz en `products:<sitio>`, sin clave foránea), y el registro `sites` / `site_domains`. Sirven cuando hay filas independientes, consultas y restricciones. **El sauna es relacional**: reservas, cupos y pagos no caben en un documento.
 
 Regla: todo lo que pertenece a un sitio lleva `site_id` con clave foránea a `sites(id)` y se lee por `siteTable`. Los documentos de `app_data` llevan el id del sitio en la clave, y se acceden por `siteDocument` (`lib/site-table.ts`), que la arma. **Se quedan en `app_data`:** se editan enteros y nunca se consultan por partes, así que una tabla con `site_id` no aporta nada, y moverlos exigiría migrar datos reales. El catálogo y el uso de Ñekurel siguen con clave fija (`catalog`, `usage`) porque hay una sola herboristería; ver el backlog del [ROADMAP](ROADMAP.md).

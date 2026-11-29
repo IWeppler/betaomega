@@ -13,3 +13,5 @@ export { EmptyState, PAGE_SIZE, Paged, QuickActions, SearchBox, useNewFromLink, 
 export { SideSheet } from "@/app/panel/[site]/sheet";
 export { EditorFrame } from "@/app/panel/[site]/editors";
 export type { QuickAction, Selection } from "@/app/panel/[site]/list-tools";
+// The photo upload field of the panel's forms (POST /api/images), with its preview.
+export { ImageField } from "@/app/catalog-image";

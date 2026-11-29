@@ -2471,3 +2471,13 @@ update public.sites set options = jsonb_build_object(
   where id = 'yakuchil';
 -- And its icon in the panel's site switcher, unless one was set already.
 update public.sites set panel_icon = '/icons/yakuchil-icon-64.png' where id = 'yakuchil' and panel_icon is null;
+
+-- Katawmgil (modules/strategies): strategies people follow when they do things wrong, each linked to the voz sagrada of Yakuchil that solves it.
+-- The list lives in the app_data document `strategies:katawmgil`, so no table is needed. Born inactive, like Fropexio: the panel manages it and
+-- the public cannot reach it until `update public.sites set active = true where id = 'katawmgil';`. Left out of lib/sites.ts on purpose.
+insert into public.sites (id, kind, name, url, catalog_key, panel_icon, options, active, position) values
+  ('katawmgil', 'estrategias', 'Katawmgil', 'https://katawmgil.vercel.app', null, null, '{"accent":"#4338ca","solutionSite":"yakuchil"}', false, 5)
+on conflict (id) do nothing;
+insert into public.site_domains (domain, site_id) values
+  ('katawmgil.vercel.app', 'katawmgil'), ('katawmgil.localhost', 'katawmgil')
+on conflict (domain) do nothing;

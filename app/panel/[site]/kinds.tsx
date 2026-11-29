@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { BookOpenText, ChartLine, FlaskConical, LayoutGrid, Leaf, MessageSquareText, Package, ScrollText, Settings, Store, Tag, type LucideIcon } from "lucide-react";
 import type { Site, SiteKind } from "@/lib/sites";
 import { saunaPanel } from "@/modules/sauna/panel";
+import { strategiesPanel } from "@/modules/strategies/panel";
 import { CatalogProvider } from "./catalog-context";
 import { ProductsProvider } from "./products-context";
 import { RecipesProvider } from "./recipes-context";
@@ -65,4 +66,5 @@ export const panelKinds: Record<SiteKind, PanelKind> = {
     provider: (site, children) => <ProductsProvider key={site.id} siteId={site.id} options={site.products}>{children}</ProductsProvider>,
   },
   sauna: { sections: [summary, ...saunaPanel.sections], provider: saunaPanel.provider },
+  estrategias: { sections: [summary, ...strategiesPanel.sections], provider: strategiesPanel.provider },
 };

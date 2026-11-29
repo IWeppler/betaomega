@@ -1,4 +1,4 @@
-import { findIn, seedSites, siteForHostIn, siteKinds, type ProductSiteOptions, type Site, type SiteKind } from "./sites.ts";
+import { findIn, seedSites, siteForHostIn, siteKinds, type ProductSiteOptions, type Site, type SiteKind, type StrategySiteOptions } from "./sites.ts";
 import { supabase } from "./supabase.ts";
 
 // Server-only reads of the `sites` and `site_domains` tables (supabase/schema.sql). The sites never depend on the database being up:
@@ -20,6 +20,7 @@ export function siteFromRow(row: SiteRow): Site | undefined {
     ...(row.catalog_key ? { catalogKey: row.catalog_key } : {}),
     ...(row.panel_icon ? { panelIcon: row.panel_icon } : {}),
     ...(row.kind === "productos" ? { products: row.options as ProductSiteOptions } : {}),
+    ...(row.kind === "estrategias" ? { strategies: row.options as StrategySiteOptions } : {}),
     ...(row.active === false ? { inactive: true as const } : {}),
   };
 }
