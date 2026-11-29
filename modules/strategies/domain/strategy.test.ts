@@ -89,9 +89,11 @@ test("la fecha de publicación la decide el servidor y se conserva", () => {
   assert.equal(stampPublished([], [complete({ id: "c" })], now)[0].publishedAt, now.toISOString());
 });
 
-test("el sitio muestra solo las publicadas, la última primero, y filtra por dificultad", () => {
-  const all = [complete({ id: "a", name: "B", publishedAt: "2026-01-01T00:00:00Z" }), complete({ id: "b", name: "A", severity: "extremo", publishedAt: "2026-02-01T00:00:00Z" }), complete({ id: "c", published: false })];
+test("el sitio muestra solo las publicadas, por orden alfabético y después por dificultad, y filtra por dificultad", () => {
+  const all = [complete({ id: "a", name: "B", publishedAt: "2026-02-01T00:00:00Z" }), complete({ id: "b", name: "á", severity: "extremo", publishedAt: "2026-01-01T00:00:00Z" }), complete({ id: "c", published: false })];
   assert.deepEqual(publishedStrategies(all).map(s => s.id), ["b", "a"]);
+  const twins = [complete({ id: "x", name: "Igual", severity: "extremo" }), complete({ id: "y", name: "igual", severity: "leve" })];
+  assert.deepEqual(publishedStrategies(twins).map(s => s.id), ["y", "x"]);
   assert.deepEqual(bySeverity(all, "extremo").map(s => s.id), ["b"]);
   assert.equal(bySeverity(all, null).length, 3);
 });

@@ -199,9 +199,9 @@ export function stampPublished(stored: Pick<Strategy, "id" | "publishedAt">[], n
   });
 }
 
-/** Published ones, newest publication first, then by name. */
+/** Published ones, alphabetically (ignoring accents and capitals), then by severity from leve to extremo. */
 export function publishedStrategies(list: Strategy[]): Strategy[] {
-  return list.filter(s => s.published).sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || a.name.localeCompare(b.name, "es"));
+  return list.filter(s => s.published).sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }) || severityInfo[a.severity].marks - severityInfo[b.severity].marks);
 }
 
 /** Only those of one severity, or all of them without one. */
