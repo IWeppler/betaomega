@@ -1,17 +1,17 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { InstallApp } from "@/shared/ui/install-app";
 
-/** Header and footer of a strategy site, around every public page. */
+/** The footer of a strategy site, under every public page. No top bar: the home page opens on its title, and every other page links back. */
 export function SiteFrame({ siteName, children }: { siteName: string; children: ReactNode }) {
   return <>
-    <header className="border-b border-line">
-      <div className="mx-auto flex min-h-16 max-w-6xl items-center px-4 sm:px-6">
-        <Link href="/" className="font-display text-2xl font-bold tracking-tight text-ink no-underline">{siteName}</Link>
-      </div>
-    </header>
     <main>{children}</main>
     <footer className="border-t border-line">
-      <p className="mx-auto m-0 max-w-6xl px-4 py-8 text-sm text-muted sm:px-6">© {new Date().getFullYear()} {siteName}.</p>
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-8 sm:px-6">
+        <p className="m-0 text-sm text-muted">© {new Date().getFullYear()} {siteName}.</p>
+        <InstallApp label="Instalar aplicación"
+          className="inline-flex min-h-control cursor-pointer items-center gap-2 border border-line-strong bg-surface px-4 font-semibold text-ink transition-colors duration-150 hover:bg-sunken"
+          helpClassName="m-0 basis-full text-sm text-muted sm:text-right" />
+      </div>
     </footer>
   </>;
 }

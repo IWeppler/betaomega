@@ -1,4 +1,4 @@
-import { InstallApp } from "./install-app";
+import { InstallApp } from "@/shared/ui/install-app";
 import { reservePath, textLinkClass } from "./site-parts";
 
 const link = `${textLinkClass} min-h-0 py-1 text-night-ink/90 hover:text-night-ink`;

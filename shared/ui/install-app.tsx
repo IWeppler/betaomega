@@ -6,10 +6,10 @@ import { Download } from "lucide-react";
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
 /**
- * Installing the public site as an app (manifest in app/sauna/[site]/manifest.webmanifest). Chrome and Android hand over their prompt; an iPhone has
- * none, so the button shows the steps instead. Nothing is shown once installed or where the browser offers no way to install.
+ * Installing a public site as an app (each site kind serves its own manifest.webmanifest). Chrome and Android hand over their prompt; an iPhone
+ * has none, so the button shows the steps instead. Nothing is shown once installed or where the browser offers no way to install.
  */
-export function InstallApp({ className, helpClassName }: { className: string; helpClassName: string }) {
+export function InstallApp({ className, helpClassName, label = "Descargar la app" }: { className: string; helpClassName: string; label?: string }) {
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [ios, setIos] = useState(false);
   const [installed, setInstalled] = useState(true);
@@ -39,7 +39,7 @@ export function InstallApp({ className, helpClassName }: { className: string; he
 
   return <>
     <button type="button" className={className} onClick={() => void install()}>
-      <Download size={16} strokeWidth={1.5} aria-hidden="true" />Descargar la app
+      <Download size={16} strokeWidth={1.5} aria-hidden="true" />{label}
     </button>
     {help && <p role="status" className={helpClassName}>En iPhone: tocá Compartir y elegí «Agregar a inicio».</p>}
   </>;

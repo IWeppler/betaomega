@@ -14,3 +14,6 @@ export async function strategySite(params: Promise<{ site: string }>) {
 }
 
 export const siteStrategies = (site: { id: string; strategies: { solutionSite: string } }) => publicStrategies(site.id, site.strategies.solutionSite);
+
+/** The site's icon at a size, drawn by ./icon (no logo yet). */
+export const strategyIcon = (size: number) => `/icon?size=${size}`;

@@ -1,12 +1,13 @@
 import type { StrategyCardData } from "./strategy-card";
+import { GlitchTitle } from "./glitch-title";
 import { StrategyBrowser } from "./strategy-browser";
 
 /** The home page: what the site is about, then every published strategy. */
 export function StrategiesHome({ siteName, strategies }: { siteName: string; strategies: StrategyCardData[] }) {
-  return <div className="mx-auto grid max-w-6xl gap-10 px-4 pt-10 pb-16 sm:px-6">
-    <header className="grid max-w-3xl gap-3">
-      <h1 className="m-0 font-display text-5xl/none font-bold text-balance text-ink sm:text-7xl/none">{siteName}</h1>
-      <p className="m-0 text-xl text-muted">Guía de solución para los enemigos estratégicos de la vida cotidiana.</p>
+  return <div className="mx-auto grid max-w-6xl gap-10 px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
+    <header className="grid justify-items-center gap-3 text-center">
+      <GlitchTitle words={[siteName, "Enemigos estratégicos"]} className="m-0 w-full font-display text-[clamp(1.75rem,8vw,5.5rem)]/none font-bold whitespace-nowrap text-ink" />
+      <p className="m-0 max-w-2xl text-xl text-balance text-muted">No hace falta el nombre de la estrategia: con solo leer la descripción te vas a dar cuenta.</p>
       {strategies.length > 0 && <p className="m-0 text-sm font-semibold text-ink tabular-nums">{strategies.length === 1 ? "1 enemigo estratégico" : `${strategies.length} enemigos estratégicos`}</p>}
     </header>
     {strategies.length
