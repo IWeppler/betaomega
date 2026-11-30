@@ -6,7 +6,8 @@ import { useRef, useState } from "react";
 
 /**
  * The pictures of a strategy's page. On a phone, a slide: one picture at a time, swiped sideways (scroll snap) or moved with the arrows, and
- * dots that say which one is showing. From sm up both fit, side by side, and the controls are gone.
+ * dots that say which one is showing. From sm up both fit, side by side, and the controls are gone. Pictures are never cropped: each box
+ * takes the height its picture needs.
  */
 export function PictureSlider({ pictures }: { pictures: string[] }) {
   const track = useRef<HTMLDivElement>(null);
@@ -28,9 +29,10 @@ export function PictureSlider({ pictures }: { pictures: string[] }) {
   return <div className="grid gap-3">
     <div className="relative">
       <div ref={track} onScroll={onScroll} aria-label="Imágenes" role="region" tabIndex={count > 1 ? 0 : undefined}
-        className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible">
-        {pictures.map((src, n) => <span key={src} className="relative block aspect-4/5 w-full shrink-0 snap-center overflow-hidden rounded-card bg-sunken">
-          <Image src={src} alt="" fill sizes="(max-width: 640px) 100vw, 500px" unoptimized priority={n === 0} className="object-cover" />
+        className="flex items-start snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible">
+        {/* Each picture keeps its own proportions, so tall ones show whole instead of cropped; width/height only reserve a portrait box until it loads. */}
+        {pictures.map((src, n) => <span key={src} className="block w-full shrink-0 snap-center overflow-hidden rounded-card bg-sunken">
+          <Image src={src} alt="" width={1000} height={1600} sizes="(max-width: 640px) 100vw, 500px" unoptimized priority={n === 0} className="block h-auto w-full" />
         </span>)}
       </div>
       {count > 1 && <>
