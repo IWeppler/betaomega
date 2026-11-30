@@ -6,7 +6,7 @@ Por ahora casi todo es una **fachada**: reexporta el código legado sin moverlo,
 
 | Importar desde | Entorno | Qué trae |
 |---|---|---|
-| `@/platform/db` | Servidor | `siteTable`, `siteDocument`, `rpc` y sus errores, y `panelTable` solo para las tablas `panel_*`, que no son de un sitio. El cliente `supabase` crudo queda afuera a propósito. |
+| `@/platform/db` | Servidor | `siteTable`, `siteDocument`, `rpc` y sus errores, y `panelTable` solo para las tablas `panel_*` y `account*`, que no son de un sitio. El cliente `supabase` crudo queda afuera a propósito. |
 | `@/platform/sites` | Cliente y servidor | `siteKinds` y los tipos de sitio, con las opciones de productos y de estrategias. |
 | `@/platform/sites/server` | Servidor | `getSite`, `listSites` (solo sitios activos: lo público) y `getPanelSite` (también los inactivos: solo detrás de una sesión). Caché pública: `publicRevalidate`, `publicTags` y `refreshPublic`, que llama toda ruta que guarde algo visible en un sitio público con ISR. |
 | `@/platform/auth` | Cliente y servidor | `canOpen`, `visibleSections`. |
@@ -16,6 +16,8 @@ Por ahora casi todo es una **fachada**: reexporta el código legado sin moverlo,
 | `@/platform/catalog` | Cliente y servidor | Tipos, validación, datos iniciales y reglas de visualización del catálogo existente. La adaptación valida documentos por esta entrada. `@/platform/catalog/store` expone los adaptadores de tienda/carrito para el servidor y las pruebas; `@/platform/catalog/server` expone `readCatalog` con `server-only`. Los componentes cliente usan solo la entrada principal. |
 
 | `@/platform/products` | Cliente y servidor | Tipos y reglas puras de los sitios de productos (`lib/products.ts`): buscador, orden por publicación, la etiqueta «Nuevo» y la miniatura del video. Las lecturas siguen en `lib/product-store.ts`: el módulo recibe las fichas por props. |
+
+| `platform/accounts` | Cliente y servidor | Cuentas de visitantes, una para todos los sitios (ROADMAP, C1–C4). `index.ts` puro: destinos válidos de `volver`, cookies, Google. `signInRoute` decide adónde va cada rol. `roleOf` lee el rol de la cuenta. `@/platform/accounts/server` (servidor): `currentAccount`, `isAdminAccount` (rol `admin` en la base), ingreso con Google, `openPanel`, salir y `endAccountSession`. La pantalla de `/ingresar` está en `ui/sign-in.tsx`. |
 
 | `platform/notifications` | Cliente y servidor | Avisos del panel ([tareas-notificaciones.md](../docs/tareas-notificaciones.md)): eventos, textos y enlaces, filtro por sitio y códigos para vincular Telegram. Código propio y puro, como `money`. `@/platform/notifications/server` (servidor): `notify()` para avisar después de responder y `sendNotice()` para mandar ya. |
 

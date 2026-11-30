@@ -2566,3 +2566,76 @@ grant execute on function public.strategy_vote_counts(text, text, text) to servi
 grant execute on function public.strategy_vote(text, text, text, text, text) to service_role;
 grant execute on function public.strategy_vote_totals(text) to service_role;
 -- Fin de los votos de las estrategias.
+
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Visitors' accounts (docs/ROADMAP.md, C1–C4; platform/accounts/). One account for every public site, so these tables have no site_id on purpose:
+-- they belong to the platform, like the panel's. What a site keeps about a person (bookings, votes, comments) keeps its own site_id and points here.
+-- Signing in happens only on the panel's host; the sites receive the account through a one-time handoff (C2), never through a shared cookie.
+
+create table if not exists public.accounts (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique check (email = lower(email) and char_length(email) between 3 and 254),
+  name text not null default '' check (char_length(name) <= 80),
+  google_sub text unique check (char_length(google_sub) between 1 and 255),
+  role text not null default 'visitor' check (role in ('visitor', 'admin')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  anonymized_at timestamptz
+);
+alter table public.accounts enable row level security;
+revoke all on public.accounts from anon, authenticated;
+-- The role: 'admin' opens the panel from /ingresar. Nobody becomes one by signing in: it is set here, by hand, until the operators of P1–P5
+-- (update public.accounts set role = 'admin' where email = '<correo>';). Already-created databases get the column with everybody a visitor.
+alter table public.accounts add column if not exists role text not null default 'visitor' check (role in ('visitor', 'admin'));
+
+-- A session: only the SHA-256 of its token, so a copy of the table cannot sign anybody in. site_id is empty for the central session (the panel's
+-- host) and names the site for a site's own session (C2). Ending one marks revoked_at; erasing the account takes its sessions with it.
+create table if not exists public.account_sessions (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts (id) on delete cascade,
+  token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
+  site_id text references public.sites (id),
+  created_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  revoked_at timestamptz
+);
+create index if not exists account_sessions_account on public.account_sessions (account_id);
+alter table public.account_sessions enable row level security;
+revoke all on public.account_sessions from anon, authenticated;
+
+-- Signing in with Google: the account of that Google user, found by its id or else by its email (Google answers only verified emails, and the
+-- server refuses the others), or a new one. An account found by email keeps the Google id it already had: a different one is refused instead of
+-- being replaced, so a second Google user can never take over the account. The name is kept once set; only an empty one is filled in.
+create or replace function public.account_sign_in_google(p_sub text, p_email text, p_name text)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+  v_sub text;
+begin
+  select a.id into v_id from public.accounts a where a.google_sub = p_sub and a.anonymized_at is null;
+  if v_id is not null then
+    update public.accounts a set name = case when a.name = '' then left(coalesce(p_name, ''), 80) else a.name end, updated_at = now()
+      where a.id = v_id;
+    return v_id;
+  end if;
+  insert into public.accounts as a (email, name, google_sub)
+    values (lower(p_email), left(coalesce(p_name, ''), 80), p_sub)
+    on conflict (email) do update
+      set google_sub = coalesce(a.google_sub, excluded.google_sub),
+          name = case when a.name = '' then excluded.name else a.name end,
+          updated_at = now()
+    returning a.id, a.google_sub into v_id, v_sub;
+  if v_sub is distinct from p_sub then raise exception 'account_google_mismatch'; end if;
+  return v_id;
+end;
+$$;
+
+revoke execute on function public.account_sign_in_google(text, text, text) from public, anon, authenticated;
+grant execute on function public.account_sign_in_google(text, text, text) to service_role;
+-- Fin de las cuentas de visitantes.

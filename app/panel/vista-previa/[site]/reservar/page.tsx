@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // The booking as the panel previews it: same page, behind the panel's session, flagged as a preview so nothing is taken.
 export default async function PreviewBookingPage({ params, searchParams }: { params: Promise<{ site: string }>; searchParams: Promise<{ hierba?: string | string[]; plan?: string | string[] }> }) {
-  if (!await isAdmin()) redirect("/");
+  if (!await isAdmin()) redirect("/ingresar");
   const [{ site: siteId }, { hierba, plan }] = await Promise.all([params, searchParams]);
   const site = await getPanelSite(siteId);
   if (site?.kind !== "sauna") notFound();

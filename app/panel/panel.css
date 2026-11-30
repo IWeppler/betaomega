@@ -29,11 +29,6 @@
   font-style: italic;
   color: var(--muted);
 }
-.panel-wordmark {
-  font-weight: 650;
-  font-size: 15px;
-  letter-spacing: -0.02em;
-}
 
 .panel-icon-button {
   display: inline-grid;
@@ -464,30 +459,6 @@
   display: grid;
   gap: 12px;
   padding: 20px;
-}
-
-/* Login */
-.panel-login {
-  display: grid;
-  min-height: 100dvh;
-  padding: 24px 16px;
-  place-items: center;
-}
-.panel-login-card {
-  width: min(380px, 100%);
-  padding: 28px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-lift);
-}
-.panel-login-card h1 {
-  margin-top: 20px;
-  font-size: 20px;
-  font-weight: 650;
-}
-.panel-login-card .panel-muted {
-  margin: 4px 0 20px;
 }
 
 /* Loading */

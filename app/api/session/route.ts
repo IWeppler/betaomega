@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { endAccountSession } from "@/platform/accounts/server";
 import { cookieName, lifetime, sellerCookieName, sellerLifetime, equal, createSession, createSellerSession, isAdmin, isSeller, sameOrigin } from "@/lib/auth";
 export const runtime = "nodejs";
 const attempts = new Map<string, { count: number; until: number }>();
@@ -28,5 +29,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   if (!sameOrigin(request)) return Response.json({ error: "Origen no permitido." }, { status: 403 });
   (await cookies()).delete(cookieName);
+  // The account goes too: /ingresar would otherwise open the panel again at once for an administrator's account.
+  await endAccountSession();
   return Response.json({ admin: false });
 }

@@ -41,10 +41,11 @@ export function scopeBody(siteId: string, body: string) {
 }
 
 /**
- * A table of the panel itself, not of a site (the notices' destinations). Only for tables whose rows belong to no site: everything else goes
- * through siteTable. `query` holds the filters; a string body is sent as JSON and the written rows come back.
+ * A table of the platform, not of a site: the panel's own (`panel_*`, the notices' destinations) and the visitors' accounts (`account*`), which
+ * every site shares on purpose. Only for tables whose rows belong to no site: everything else goes through siteTable. `query` holds the filters;
+ * a string body is sent as JSON and the written rows come back.
  */
-export function panelTable<Row>(table: `panel_${string}`, missing: string) {
+export function panelTable<Row>(table: `panel_${string}` | `account${string}`, missing: string) {
   return async (query = "", init: RequestInit = {}): Promise<Row[]> => {
     const headers = new Headers(init.headers);
     headers.set("Accept", "application/json");

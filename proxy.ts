@@ -9,7 +9,11 @@ export async function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
   const { pathname, search } = request.nextUrl;
   if (isPanelHost(host, process.env.PANEL_HOSTS || defaultPanelHosts)) {
-    return NextResponse.rewrite(new URL(`/panel${pathname === "/" ? "" : pathname}${search}`, request.url));
+    // The start page with every app, and the one sign-in for visitors and administrators (docs/ROADMAP.md, C1 and C4): their own tree, apart
+    // from the panel. Everything else is the panel, at /<site>/….
+    if (pathname === "/") return NextResponse.rewrite(new URL(`/central${search}`, request.url));
+    if (pathname === "/ingresar") return NextResponse.rewrite(new URL(`/central/ingresar${search}`, request.url));
+    return NextResponse.rewrite(new URL(`/panel${pathname}${search}`, request.url));
   }
   const site = await getSiteForHost(host, process.env.DEFAULT_SITE || undefined);
   if (!site) return new NextResponse("Sitio no encontrado", { status: 404 });

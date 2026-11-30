@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // How to see a site before publishing it: behind the panel's session, so an inactive site stays closed to everyone else.
 export default async function PreviewPage({ params }: { params: Promise<{ site: string }> }) {
-  if (!await isAdmin()) redirect("/");
+  if (!await isAdmin()) redirect("/ingresar");
   const site = await getPanelSite((await params).site);
   if (site?.kind !== "sauna") notFound();
   const home = `/vista-previa/${site.id}`;

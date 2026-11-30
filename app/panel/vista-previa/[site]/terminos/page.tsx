@@ -7,7 +7,7 @@ import { getPanelSite } from "@/platform/sites/server";
 export const dynamic = "force-dynamic";
 
 export default async function PreviewTermsPage({ params }: { params: Promise<{ site: string }> }) {
-  if (!await isAdmin()) redirect("/");
+  if (!await isAdmin()) redirect("/ingresar");
   const site = await getPanelSite((await params).site);
   if (site?.kind !== "sauna") notFound();
   const home = `/vista-previa/${site.id}`;

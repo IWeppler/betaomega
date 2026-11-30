@@ -6,7 +6,7 @@ Qué es el sistema, de qué partes está hecho y dónde vive cada cosa. Para **c
 
 ## 1. Qué es
 
-Una **plataforma multisitio**: un mismo cliente tiene varios negocios y cada uno tiene su sitio público. Todo se administra desde **un solo panel** (BetaOmega). Los visitantes no deben notar que los sitios comparten aplicación.
+Una **plataforma multisitio**: un mismo cliente tiene varios negocios y cada uno tiene su sitio público. Todo se administra desde **un solo panel** (BetaOmega). Los visitantes no deben notar que los sitios comparten aplicación, salvo en lo que es común a propósito: la cuenta de visitante y la página central (fases C1–C4 del [ROADMAP](ROADMAP.md), decidido el 2026-11-30).
 
 | Sitio | Tipo (`kind`) | Qué es |
 |---|---|---|
@@ -178,6 +178,8 @@ Fotos: bucket privado `images` de Supabase Storage, servidas por `/api/images/<n
 
 - **Administrador:** contraseña (`ANKORA_ADMIN_PASSWORD`) → cookie `HttpOnly`, `SameSite=Strict`, firmada con HMAC (`ANKORA_SESSION_SECRET`), dura 8 horas. Intentos limitados.
 - **Vendedor (solo Ñekurel):** código (`ANKORA_SELLER_CODE`) que se pide una vez por dispositivo; dura 30 días. Su firma cubre otro contenido, así que su cookie nunca pasa por la de administrador. Cambiar el código cierra la sesión de todos los vendedores.
+- **Un solo ingreso:** `/ingresar` del host del panel, para visitantes y administradores, que redirige según el rol. La raíz de ese host es la página de apps (`app/central`); el panel sin sesión manda a `/ingresar?volver=/<sitio>`. Un administrador entra con la contraseña o con una cuenta de rol `admin` (`accounts.role`, que se cambia a mano en la base hasta P1–P5).
+- **Visitantes (C1, ver [ROADMAP](ROADMAP.md)):** una cuenta para todos los sitios públicos (`platform/accounts/`). Se entra solo en `/ingresar` del host del panel, con Google; la sesión central (`bo_account`, `SameSite=Lax`, 180 días) se guarda en `account_sessions` solo como hash y nunca se comparte con otro host. Los sitios van a recibir la cuenta por un traspaso de un solo uso (C2).
 - **Escrituras:** exigen sesión de administrador **y** mismo origen (`sameOrigin`).
 - **Las cookies son del host, no del dominio.** Nunca fijar `Domain=` en una cookie de sesión: con subdominios comodín, la sesión del panel quedaría visible para los sitios públicos.
 - El panel confía en `isAdmin()` en el layout para **decidir qué mostrar**, y las APIs lo vuelven a verificar en cada lectura y escritura. El layout no es una barrera de seguridad.
@@ -205,6 +207,7 @@ Los íconos de las aplicaciones y la tarjeta social de Ñekurel están prerender
 | `ANKORA_ADMIN_PASSWORD` | Contraseña del administrador. | Sí |
 | `ANKORA_SESSION_SECRET` | Secreto de las firmas (≥ 32 caracteres). Cambiarlo cierra todas las sesiones. | Sí |
 | `ANKORA_SELLER_CODE` | Código del equipo de Ñekurel. | Sí |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Cliente OAuth de Google para que los visitantes ingresen (C1). Dirección de vuelta autorizada: `https://betayomega.vercel.app/api/cuenta/google/vuelta` (y `http://panel.localhost:3000/api/cuenta/google/vuelta` para probar local). Sin ellas, `/ingresar` avisa que todavía no está disponible. | No |
 | `PANEL_HOSTS` | Hosts del panel, separados por coma. | No (`betayomega.vercel.app,panel.localhost`) |
 | `DEFAULT_SITE` | Sitio para hosts desconocidos. | No (`nekurel`) |
 | `MERCADOPAGO_CLIENT_ID` | Número de la aplicación de Mercado Pago de la plataforma (una sola para todos los saunas). Cada sitio conecta **su cuenta** desde el panel (Configuración → Cobros) y sus tokens se guardan cifrados en `sauna_mercadopago_accounts`, no acá. | No: sin las tres, ningún sitio ofrece Mercado Pago |

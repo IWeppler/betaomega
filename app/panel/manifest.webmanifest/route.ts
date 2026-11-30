@@ -6,7 +6,8 @@ export function GET() {
     short_name: "BetaOmega",
     description: "Panel de administración de los sitios.",
     id: "/",
-    start_url: "/",
+    // "/" is the apps page for everybody; /ingresar takes an administrator straight to the panel. The id stays "/", so installed apps keep working.
+    start_url: "/ingresar",
     scope: "/",
     display: "standalone",
     lang: "es-AR",
