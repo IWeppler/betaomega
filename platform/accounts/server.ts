@@ -2,42 +2,24 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { cookieName as adminCookieName, createSession, equal, lifetime as adminLifetime, sameOrigin } from "@/lib/auth";
-import { defaultPanelHosts, isPanelHost } from "@/lib/sites";
-import { MissingTableError, panelTable, rpc } from "@/platform/db";
-import { listSites } from "@/platform/sites/server";
+import { MissingTableError, rpc } from "@/platform/db";
 import {
-  ACCOUNT_COOKIE, GOOGLE_CALLBACK_PATH, isPanelPath, GOOGLE_COOKIE, GOOGLE_COOKIE_SECONDS, SESSION_SECONDS, SIGN_IN_PATH, TOKEN, googleAuthorizationUrl,
-  googleCookieValue, googleProfile, readGoogleCookie, returnTarget, roleOf, sessionCookie, sessionExpiry, type AccountRole, type SignInProblem,
+  accountOfToken, cookieOf, createAccountSession, logFailure, onCentralHost, originOf, redirect, revokeAccountSessions, revokeToken, siteHosts,
+  type Account,
+} from "./core";
+import {
+  ACCOUNT_COOKIE, GOOGLE_CALLBACK_PATH, GOOGLE_COOKIE, GOOGLE_COOKIE_SECONDS, googleAuthorizationUrl, googleCookieValue, googleProfile,
+  handoffPath, isPanelPath, readGoogleCookie, returnTarget, SESSION_SECONDS, sessionCookie, SIGN_IN_PATH, type SignInProblem,
 } from "./index";
 
-// Visitors' accounts on the server (docs/ROADMAP.md, C1): the central session on the panel's host and signing in with Google. The sites receive the
-// account later through a one-time handoff (C2); nothing here sets a cookie on another host.
+// Visitors' accounts on the server (docs/ROADMAP.md, C1–C2): the central session on the panel's host, Google, the panel for administrators and
+// signing out. Registering and passwords are in credentials.ts; the sites' own sessions, in site-session.ts. Nothing sets a cookie on another host.
 
-const missing = "Faltan las tablas de cuentas: corré supabase/schema.sql.";
+export type { Account } from "./core";
+export { register, signInWithPassword } from "./credentials";
+export { confirmAdult, issueHandoff, redeemHandoff, siteAccountOf, siteMe } from "./site-session";
+
 const FETCH_TIMEOUT_MS = 10_000;
-
-export type Account = { id: string; email: string; name: string; role: AccountRole };
-
-type SessionRow = { id: string; accounts: { id: string; email: string; name: string; role?: unknown; anonymized_at: string | null } | null };
-
-const sessionTable = panelTable<SessionRow>("account_sessions", missing);
-
-const hash = (token: string) => createHash("sha256").update(token).digest("hex");
-
-/** The address the browser reached, behind Vercel's proxy too. */
-function originOf(request: Request) {
-  const url = new URL(request.url);
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
-  const protocol = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
-  return { origin: `${protocol}://${host}`, host, secure: protocol === "https" };
-}
-
-const onCentralHost = (host: string) => isPanelHost(host, process.env.PANEL_HOSTS || defaultPanelHosts);
-
-/** The hosts a sign-in may return to: those of the active sites. */
-async function siteHosts() {
-  return (await listSites()).flatMap(site => site.domains);
-}
 
 function googleApp() {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
@@ -45,18 +27,9 @@ function googleApp() {
   return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
-const cookieOf = (request: Request, name: string) =>
-  request.headers.get("cookie")?.split(";").map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1);
-
 function googleCookie(value: string, maxAge: number, secure: boolean) {
   // The path is the start's, which also covers the return below it.
   return `${GOOGLE_COOKIE}=${value}; Path=/api/cuenta/google; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
-}
-
-function redirect(location: string, setCookies: string[] = []) {
-  const headers = new Headers({ Location: location, "Cache-Control": "no-store" });
-  for (const cookie of setCookies) headers.append("Set-Cookie", cookie);
-  return new Response(null, { status: 303, headers });
 }
 
 /** Back to the sign-in page with a notice, keeping where the person wanted to go so trying again still returns there. */
@@ -66,34 +39,12 @@ function backToSignIn(origin: string, problem: SignInProblem, target: string, se
   return redirect(`${origin}${SIGN_IN_PATH}?${params}`, setCookies);
 }
 
-/** The account a session token belongs to, or null when the session does not exist, ended or expired, or the account was erased. */
-async function accountOfToken(token: string | undefined): Promise<Account | null> {
-  if (!token || !TOKEN.test(token)) return null;
-  const now = encodeURIComponent(new Date().toISOString());
-  const [row] = await sessionTable(
-    `select=id,accounts(id,email,name,role,anonymized_at)&token_hash=eq.${hash(token)}&site_id=is.null&revoked_at=is.null&expires_at=gt.${now}&limit=1`,
-  );
-  const account = row?.accounts;
-  return account && !account.anonymized_at ? { id: account.id, email: account.email, name: account.name, role: roleOf(account.role) } : null;
-}
-
-/** Opens a central session for the account and returns its token, for the cookie. Only the token's hash is stored. */
-async function createCentralSession(accountId: string) {
-  const token = randomBytes(32).toString("base64url");
-  await sessionTable("", {
-    method: "POST",
-    headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({ account_id: accountId, token_hash: hash(token), expires_at: sessionExpiry(Date.now()) }),
-  });
-  return token;
-}
-
 /** For pages on the central host: who is signed in. Without the tables (schema.sql not run yet) nobody is, and the page still renders. */
 export async function currentAccount(): Promise<Account | null> {
   try {
     return await accountOfToken((await cookies()).get(ACCOUNT_COOKIE)?.value);
   } catch (error) {
-    if (!(error instanceof MissingTableError)) console.error("[accounts] session lookup failed:", error instanceof Error ? error.message.slice(0, 200) : "error");
+    if (!(error instanceof MissingTableError)) logFailure("session lookup", error);
     return null;
   }
 }
@@ -159,25 +110,14 @@ export async function finishGoogleSignIn(request: Request) {
     }));
     if (!profile) throw new Error("google profile without a verified email");
     const accountId = await rpc<string>("account_sign_in_google", { p_sub: profile.sub, p_email: profile.email, p_name: profile.name });
-    const token = await createCentralSession(accountId);
-    const location = target.startsWith("/") ? `${origin}${target}` : target;
+    const token = await createAccountSession(accountId);
+    // Back through /ingresar, which sends each role where it goes (and a site through the handoff).
+    const location = target.startsWith("/") ? `${origin}${SIGN_IN_PATH}?${new URLSearchParams({ volver: target })}` : `${origin}${handoffPath(target)}`;
     return redirect(location, [clear, sessionCookie(token, SESSION_SECONDS, secure)]);
   } catch (error) {
     // Never the code, the tokens or the email: only what failed.
-    console.error("[accounts] google sign-in failed:", error instanceof Error ? error.message.slice(0, 200) : "error");
+    logFailure("google sign-in", error);
     return backToSignIn(origin, "google", target, [clear]);
-  }
-}
-
-/** Marks this browser's central session as ended. Its cookie is removed by the caller, even if the row could not be marked. */
-async function revokeToken(token: string | undefined) {
-  if (!token || !TOKEN.test(token)) return;
-  try {
-    await sessionTable(`token_hash=eq.${hash(token)}&revoked_at=is.null`, {
-      method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ revoked_at: new Date().toISOString() }),
-    });
-  } catch (error) {
-    console.error("[accounts] sign-out failed:", error instanceof Error ? error.message.slice(0, 200) : "error");
   }
 }
 
@@ -191,11 +131,14 @@ export async function endAccountSession() {
   store.delete(ACCOUNT_COOKIE);
 }
 
-/** POST /api/cuenta/salir: ends this browser's session, the account's and the panel's. Ending it on every site at once arrives with C2. */
+/** POST /api/cuenta/salir: signs the person out everywhere: the account on every site, and the panel in this browser. */
 export async function signOut(request: Request) {
   const { origin, host, secure } = originOf(request);
   if (!onCentralHost(host) || !sameOrigin(request)) return new Response("No permitido", { status: 403 });
-  await revokeToken(cookieOf(request, ACCOUNT_COOKIE));
+  const token = cookieOf(request, ACCOUNT_COOKIE);
+  const account = await accountOfToken(token).catch(() => null);
+  if (account) await revokeAccountSessions(account.id);
+  else await revokeToken(token);
   const endPanel = `${adminCookieName}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure ? "; Secure" : ""}`;
   return redirect(`${origin}${SIGN_IN_PATH}`, [sessionCookie("", 0, secure), endPanel]);
 }
@@ -215,65 +158,4 @@ export async function openPanel(request: Request) {
   const to = isPanelPath(volver) && !volver.startsWith("//") && !/[\s\\]/.test(volver) ? volver : SIGN_IN_PATH;
   const panel = `${adminCookieName}=${createSession()}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${adminLifetime}${secure ? "; Secure" : ""}`;
   return redirect(`${origin}${to}`, [panel]);
-}
-
-type AdminRow = { id: string };
-const accountTable = panelTable<AdminRow>("accounts", missing);
-
-// Attempts of the email and password sign-in, per email and in total, in this server's memory (like /api/session): enough to slow down guessing.
-const attempts = new Map<string, { count: number; until: number }>();
-const MAX_ATTEMPTS = 10;
-const LOCK_MS = 15 * 60_000;
-
-function tooMany(key: string, now: number) {
-  const attempt = attempts.get(key);
-  return Boolean(attempt && attempt.until > now && attempt.count >= MAX_ATTEMPTS);
-}
-function countFailure(key: string, now: number) {
-  const attempt = attempts.get(key);
-  const live = attempt && attempt.until > now;
-  attempts.set(key, { count: live ? attempt.count + 1 : 1, until: live ? attempt.until : now + LOCK_MS });
-}
-
-const json = (body: unknown, status: number, setCookies: string[] = []) => {
-  const headers = new Headers({ "Content-Type": "application/json", "Cache-Control": "no-store" });
-  for (const cookie of setCookies) headers.append("Set-Cookie", cookie);
-  return new Response(JSON.stringify(body), { status, headers });
-};
-
-/**
- * POST /api/cuenta/clave { email, password }: an administrator signs in with their email and the panel's password. The email has to be an
- * account with role admin, so the panel knows who came in; the password is still the shared one (ANKORA_ADMIN_PASSWORD) until each person has
- * their own. It opens both sessions, the account's and the panel's; the request comes from /ingresar itself, so the panel's Strict cookie is set
- * and sent from here on. The answer never tells whether the email exists.
- */
-export async function signInWithPassword(request: Request) {
-  const { host, secure } = originOf(request);
-  if (!onCentralHost(host) || !sameOrigin(request)) return json({ error: "Origen no permitido." }, 403);
-  const expected = process.env.ANKORA_ADMIN_PASSWORD;
-  if (!expected || !process.env.ANKORA_SESSION_SECRET) return json({ error: "El ingreso con contraseña no está configurado en el servidor." }, 503);
-  let email: unknown;
-  let password: unknown;
-  try {
-    if (Number(request.headers.get("content-length")) > 4096) throw new Error("too big");
-    ({ email, password } = await request.json() as { email?: unknown; password?: unknown });
-  } catch { return json({ error: "Solicitud inválida." }, 400); }
-  if (typeof email !== "string" || typeof password !== "string" || email.length > 254 || password.length > 512) return json({ error: "Completá el correo y la contraseña." }, 400);
-  const clean = email.trim().toLowerCase();
-  const now = Date.now();
-  if (tooMany(clean, now) || tooMany("*", now)) return json({ error: "Demasiados intentos. Volvé a intentar en 15 minutos." }, 429);
-  const wrong = () => { countFailure(clean, now); countFailure("*", now); return json({ error: "El correo o la contraseña no son correctos." }, 401); };
-  if (!equal(password, expected)) return wrong();
-  try {
-    const [admin] = await accountTable(`select=id&email=eq.${encodeURIComponent(clean)}&role=eq.admin&anonymized_at=is.null&limit=1`);
-    if (!admin) return wrong();
-    attempts.delete(clean);
-    const token = await createCentralSession(admin.id);
-    const panel = `${adminCookieName}=${createSession()}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${adminLifetime}${secure ? "; Secure" : ""}`;
-    return json({ ok: true }, 200, [sessionCookie(token, SESSION_SECONDS, secure), panel]);
-  } catch (error) {
-    if (error instanceof MissingTableError) return json({ error: "Faltan las tablas de cuentas: corré supabase/schema.sql." }, 503);
-    console.error("[accounts] password sign-in failed:", error instanceof Error ? error.message.slice(0, 200) : "error");
-    return json({ error: "No se pudo ingresar. Probá de nuevo en un rato." }, 500);
-  }
 }

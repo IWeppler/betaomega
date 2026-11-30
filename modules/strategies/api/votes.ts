@@ -1,8 +1,9 @@
+import { siteAccountOf } from "@/platform/accounts/server";
 import { sameOrigin } from "@/platform/auth/server";
 import { getSite } from "@/platform/sites/server";
 import { cleanVote, maxVotesPerHour } from "../domain/votes";
 import { isPublishedStrategy } from "../data/strategies";
-import { castVote, hashAddress, isVoterId, newVoterId, recentVotes, voteCounts, voterOf } from "../data/votes";
+import { accountVoterOf, castVote, hashAddress, isVoterId, markVoteAccount, newVoterId, recentVotes, voteCounts, voterOf } from "../data/votes";
 
 // The readers' votes on a strategy's page (docs/PATTERNS.md, pattern 8): «Me identifiqué» or «Identifiqué». Public: no session, but the same
 // origin to write, one vote per browser (a random cookie) and strategy, and a limit per address.
@@ -38,8 +39,10 @@ export async function getVotes(request: Request, context: SiteContext) {
   const strategyId = new URL(request.url).searchParams.get("strategy") ?? "";
   if (!/^[\w-]{1,100}$/.test(strategyId)) return fail(400, "Estrategia inválida.");
   try {
+    const account = await siteAccountOf(request, site.id);
     const voterId = voterCookie(request);
-    return Response.json(await voteCounts(site.id, strategyId, voterId ? voterOf(voterId) : null), { headers: noStore });
+    const voter = account ? accountVoterOf(account.id) : voterId ? voterOf(voterId) : null;
+    return Response.json(await voteCounts(site.id, strategyId, voter), { headers: noStore });
   } catch (error) {
     console.error("[strategies] votes read failed:", error);
     return fail(500, "No se pudieron leer los votos. Probá de nuevo en unos minutos.");
@@ -59,6 +62,15 @@ export async function postVote(request: Request, context: SiteContext) {
     const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
     const ipHash = hashAddress(forwarded || request.headers.get("x-real-ip") || "local");
     if (await recentVotes(site.id, ipHash, maxVotesPerHour) >= maxVotesPerHour) return fail(429, "Votaste muchas veces seguidas. Probá de nuevo en un rato.");
+    // Signed in, the vote is the account's (and its profile lists it); otherwise, this browser's, by its random cookie.
+    const account = await siteAccountOf(request, site.id);
+    if (account) {
+      const voter = accountVoterOf(account.id);
+      const counts = await castVote(site.id, vote.strategyId, voter, vote.kind, ipHash);
+      // The vote counts even if the account cannot be noted (schema.sql not run yet): only the profile would miss it.
+      if (vote.kind) await markVoteAccount(site.id, vote.strategyId, voter, account.id).catch(error => console.error("[strategies] vote account failed:", error));
+      return Response.json(counts, { headers: noStore });
+    }
     const known = voterCookie(request);
     const voterId = known ?? newVoterId();
     const counts = await castVote(site.id, vote.strategyId, voterOf(voterId), vote.kind, ipHash);

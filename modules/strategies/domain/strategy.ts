@@ -68,8 +68,10 @@ const imagePrefix = "/api/images/";
 const imagePattern = /^\/api\/images\/(?:[a-z0-9-]+\/)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|webp)$/;
 /** The page with every published strategy. The home page ("/") only opens the site and links here. */
 export const strategiesPath = "/enemigos";
+/** The page of frequent questions. */
+export const faqPath = "/preguntas";
 // Routes of the site itself, so a strategy cannot take them.
-const reservedSlugs = new Set(["og", "icon", "robots-txt", "sitemap-xml", strategiesPath.slice(1)]);
+const reservedSlugs = new Set(["og", "icon", "robots-txt", "sitemap-xml", strategiesPath.slice(1), faqPath.slice(1)]);
 
 function fail(message: string): never {
   throw new StrategyValidationError(message);

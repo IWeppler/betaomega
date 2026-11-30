@@ -2579,6 +2579,9 @@ create table if not exists public.accounts (
   name text not null default '' check (char_length(name) <= 80),
   google_sub text unique check (char_length(google_sub) between 1 and 255),
   role text not null default 'visitor' check (role in ('visitor', 'admin')),
+  password_hash text check (password_hash ~ '^scrypt\$'),
+  email_verified boolean not null default false,
+  adult_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   anonymized_at timestamptz
@@ -2588,6 +2591,12 @@ revoke all on public.accounts from anon, authenticated;
 -- The role: 'admin' opens the panel from /ingresar. Nobody becomes one by signing in: it is set here, by hand, until the operators of P1–P5
 -- (update public.accounts set role = 'admin' where email = '<correo>';). Already-created databases get the column with everybody a visitor.
 alter table public.accounts add column if not exists role text not null default 'visitor' check (role in ('visitor', 'admin'));
+-- A password of its own, for people who register with email (only its scrypt hash). email_verified: Google vouched for the email. An account
+-- registered with a password is not verified (no email is sent yet), so the first Google sign-in with that email takes it over and drops the
+-- password: whoever registered someone else's email loses it. adult_at: when the person confirmed being over 21 on a site that asks it.
+alter table public.accounts add column if not exists password_hash text check (password_hash ~ '^scrypt\$');
+alter table public.accounts add column if not exists email_verified boolean not null default false;
+alter table public.accounts add column if not exists adult_at timestamptz;
 
 -- A session: only the SHA-256 of its token, so a copy of the table cannot sign anybody in. site_id is empty for the central session (the panel's
 -- host) and names the site for a site's own session (C2). Ending one marks revoked_at; erasing the account takes its sessions with it.
@@ -2604,6 +2613,26 @@ create table if not exists public.account_sessions (
 create index if not exists account_sessions_account on public.account_sessions (account_id);
 alter table public.account_sessions enable row level security;
 revoke all on public.account_sessions from anon, authenticated;
+
+-- The one-time code that carries a signed-in person from the panel's host to a site (C2): only its SHA-256, tied to the site and its host, valid
+-- for a minute and used once. The site turns it into its own session (account_sessions with its site_id).
+create table if not exists public.account_handoffs (
+  id uuid primary key default gen_random_uuid(),
+  code_hash text not null unique check (code_hash ~ '^[0-9a-f]{64}$'),
+  account_id uuid not null references public.accounts (id) on delete cascade,
+  site_id text not null references public.sites (id),
+  host text not null check (char_length(host) between 1 and 253),
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists account_handoffs_created on public.account_handoffs (created_at);
+alter table public.account_handoffs enable row level security;
+revoke all on public.account_handoffs from anon, authenticated;
+
+-- A strategy vote cast while signed in remembers the account, so the person's profile can list it. Erasing the account leaves the vote anonymous.
+alter table public.strategy_votes add column if not exists account_id uuid references public.accounts (id) on delete set null;
+create index if not exists strategy_votes_account on public.strategy_votes (account_id) where account_id is not null;
 
 -- Signing in with Google: the account of that Google user, found by its id or else by its email (Google answers only verified emails, and the
 -- server refuses the others), or a new one. An account found by email keeps the Google id it already had: a different one is refused instead of
@@ -2624,11 +2653,14 @@ begin
       where a.id = v_id;
     return v_id;
   end if;
-  insert into public.accounts as a (email, name, google_sub)
-    values (lower(p_email), left(coalesce(p_name, ''), 80), p_sub)
+  insert into public.accounts as a (email, name, google_sub, email_verified)
+    values (lower(p_email), left(coalesce(p_name, ''), 80), p_sub, true)
     on conflict (email) do update
       set google_sub = coalesce(a.google_sub, excluded.google_sub),
           name = case when a.name = '' then excluded.name else a.name end,
+          -- Google proves the email is theirs: a password set by whoever registered it before, unverified, stops working.
+          password_hash = case when a.email_verified then a.password_hash else null end,
+          email_verified = true,
           updated_at = now()
     returning a.id, a.google_sub into v_id, v_sub;
   if v_sub is distinct from p_sub then raise exception 'account_google_mismatch'; end if;

@@ -7,6 +7,16 @@ export const ACCOUNT_COOKIE = "bo_account";
 export const SESSION_SECONDS = 180 * 24 * 3_600;
 
 export const SIGN_IN_PATH = "/ingresar";
+/** A visitor's page on the panel's host: their account and what they did on the sites. */
+export const PROFILE_PATH = "/perfil";
+/** On the panel's host: issues the one-time code that carries the account to a site (C2). */
+export const HANDOFF_PATH = "/api/cuenta/traspaso";
+/** On a site's host: turns that code into the site's own session. */
+export const REDEEM_PATH = "/api/cuenta/canje";
+/** A site's own session cookie, on that site's host only. */
+export const SITE_COOKIE = "bo_site";
+/** How long a handoff code lasts: the browser uses it at once, on the next redirect. */
+export const HANDOFF_SECONDS = 60;
 export const GOOGLE_START_PATH = "/api/cuenta/google";
 /** The one return address registered in Google, for every site: it has to match exactly, so it does not change. */
 export const GOOGLE_CALLBACK_PATH = "/api/cuenta/google/vuelta";
@@ -102,7 +112,30 @@ export type AccountRole = "visitor" | "admin";
 export const roleOf = (value: unknown): AccountRole => (value === "admin" ? "admin" : "visitor");
 
 /** A path of the panel on the central host: relative, and neither the start page ("/", the apps) nor the sign-in page. */
-export const isPanelPath = (target: string) => target.startsWith("/") && target !== "/" && target !== SIGN_IN_PATH && !target.startsWith(`${SIGN_IN_PATH}?`);
+const centralPages = [SIGN_IN_PATH, PROFILE_PATH];
+export const isPanelPath = (target: string) =>
+  target.startsWith("/") && target !== "/" && !centralPages.some(page => target === page || target.startsWith(`${page}?`));
+
+/** The way to a site for someone signed in: through the handoff, which gives that site its own session. */
+export const handoffPath = (siteAddress: string) => `${HANDOFF_PATH}?${new URLSearchParams({ volver: siteAddress })}`;
+
+/** A path on the same host to go back to, or "/" for anything that could lead elsewhere ("//host", a backslash, spaces, a full address). */
+export const safeLocalPath = (value: string | null | undefined) =>
+  value && value.length <= MAX_TARGET && value.startsWith("/") && !value.startsWith("//") && !/[\s\\]/.test(value) ? value : "/";
+
+/**
+ * The panel's host as seen from a site's host, for the links to sign in and to the profile. Locally (a .localhost site) it is panel.localhost on
+ * the same port; otherwise the first configured panel host that is not local, over https.
+ */
+export function centralOriginFor(requestHost: string, panelHosts: string) {
+  const [hostname, port] = requestHost.toLowerCase().split(":");
+  const hosts = panelHosts.split(",").map(host => host.trim().toLowerCase()).filter(Boolean);
+  if (hostname.endsWith(".localhost") || hostname === "localhost") {
+    const local = hosts.find(host => host.endsWith(".localhost")) ?? "panel.localhost";
+    return `http://${local}${port ? `:${port}` : ""}`;
+  }
+  return `https://${hosts.find(host => !host.endsWith(".localhost")) ?? "betayomega.vercel.app"}`;
+}
 
 export type SignInRoute =
   | { kind: "redirect"; to: string }
@@ -126,5 +159,7 @@ export function signInRoute({ admin, account, adminAccount, target, panelHome, n
   if (adminAccount && local) return { kind: "open-panel", to: toPanel };
   if (!account) return { kind: "show" };
   if (isPanelPath(target)) return { kind: "show", notice: "no-panel" };
-  return target === SIGN_IN_PATH ? { kind: "show" } : { kind: "redirect", to: target };
+  // A site gets the account through the handoff; with nowhere to go, a visitor lands on their profile.
+  if (!local) return { kind: "redirect", to: handoffPath(target) };
+  return { kind: "redirect", to: target === SIGN_IN_PATH ? PROFILE_PATH : target };
 }

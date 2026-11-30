@@ -9,10 +9,10 @@ export async function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
   const { pathname, search } = request.nextUrl;
   if (isPanelHost(host, process.env.PANEL_HOSTS || defaultPanelHosts)) {
-    // The start page with every app, and the one sign-in for visitors and administrators (docs/ROADMAP.md, C1 and C4): their own tree, apart
-    // from the panel. Everything else is the panel, at /<site>/….
+    // The start page with every app, the one sign-in for visitors and administrators and a visitor's profile (docs/ROADMAP.md, C1, C2 and C4):
+    // their own tree, apart from the panel. Everything else is the panel, at /<site>/….
     if (pathname === "/") return NextResponse.rewrite(new URL(`/central${search}`, request.url));
-    if (pathname === "/ingresar") return NextResponse.rewrite(new URL(`/central/ingresar${search}`, request.url));
+    if (pathname === "/ingresar" || pathname === "/perfil") return NextResponse.rewrite(new URL(`/central${pathname}${search}`, request.url));
     return NextResponse.rewrite(new URL(`/panel${pathname}${search}`, request.url));
   }
   const site = await getSiteForHost(host, process.env.DEFAULT_SITE || undefined);

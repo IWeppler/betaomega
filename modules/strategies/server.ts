@@ -5,3 +5,5 @@ export { getStrategies, patchStrategy } from "./api/strategies";
 export { getVotes, postVote } from "./api/votes";
 export { publicStrategies } from "./data/strategies";
 export type { PublicStrategies } from "./data/strategies";
+export { votesOfAccount } from "./data/votes";
+export type { AccountVote } from "./data/votes";

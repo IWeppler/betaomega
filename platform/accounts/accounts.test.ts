@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  googleAuthorizationUrl, googleCookieValue, googleProfile, isPanelPath, readGoogleCookie, returnTarget, roleOf, sessionCookie, signInProblem,
+  googleAuthorizationUrl, googleCookieValue, googleProfile, isPanelPath, centralOriginFor, readGoogleCookie, returnTarget, roleOf, safeLocalPath, sessionCookie, signInProblem,
   signInRoute, SIGN_IN_PATH,
 } from "./index.ts";
 
@@ -82,6 +82,7 @@ test("una ruta del panel no es la portada ni la página de ingreso", () => {
   assert.equal(isPanelPath("/"), false);
   assert.equal(isPanelPath("/ingresar"), false);
   assert.equal(isPanelPath("/ingresar?volver=x"), false);
+  assert.equal(isPanelPath("/perfil"), false);
   assert.equal(isPanelPath("https://fropexio.vercel.app/"), false);
 });
 
@@ -92,9 +93,9 @@ test("ingresar manda a cada uno según su rol", () => {
   assert.deepEqual(route({ admin: true }), { kind: "redirect", to: "/nekurel" });
   assert.deepEqual(route({ admin: true, target: "/fropexio/agenda" }), { kind: "redirect", to: "/fropexio/agenda" });
   assert.deepEqual(route({ account: true, adminAccount: true }), { kind: "open-panel", to: "/nekurel" });
-  assert.deepEqual(route({ account: true, target: "https://fropexio.vercel.app/x" }), { kind: "redirect", to: "https://fropexio.vercel.app/x" });
+  assert.deepEqual(route({ account: true, target: "https://fropexio.vercel.app/x" }), { kind: "redirect", to: "/api/cuenta/traspaso?volver=https%3A%2F%2Ffropexio.vercel.app%2Fx" });
   assert.deepEqual(route({ account: true, target: "/" }), { kind: "redirect", to: "/" });
-  assert.deepEqual(route({ account: true }), { kind: "show" });
+  assert.deepEqual(route({ account: true }), { kind: "redirect", to: "/perfil" });
   assert.deepEqual(route({}), { kind: "show" });
 });
 
@@ -104,9 +105,19 @@ test("quien no administra y viene del panel ve su cuenta con un aviso, sin volve
 });
 
 test("un administrador que viene de un sitio vuelve al sitio, no al panel", () => {
-  assert.deepEqual(route({ admin: true, account: true, target: "https://fropexio.vercel.app/" }), { kind: "redirect", to: "https://fropexio.vercel.app/" });
+  assert.deepEqual(route({ admin: true, account: true, target: "https://fropexio.vercel.app/" }), { kind: "redirect", to: "/api/cuenta/traspaso?volver=https%3A%2F%2Ffropexio.vercel.app%2F" });
 });
 
 test("con un aviso en la dirección, la página se muestra", () => {
   assert.deepEqual(route({ admin: true, notice: true }), { kind: "show" });
+});
+
+test("volver dentro del mismo host acepta solo rutas propias", () => {
+  assert.equal(safeLocalPath("/enemigos?x=1#a"), "/enemigos?x=1#a");
+  for (const value of [null, "", "//evil.example", "/\\evil.example", "https://evil.example/", "/con espacio"]) assert.equal(safeLocalPath(value), "/", String(value));
+});
+
+test("desde un sitio, el ingreso y el perfil están en el host del panel", () => {
+  assert.equal(centralOriginFor("katawmgil.vercel.app", "betayomega.vercel.app,panel.localhost"), "https://betayomega.vercel.app");
+  assert.equal(centralOriginFor("katawmgil.localhost:3000", "betayomega.vercel.app,panel.localhost"), "http://panel.localhost:3000");
 });

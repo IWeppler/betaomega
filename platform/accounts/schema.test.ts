@@ -13,7 +13,7 @@ const tables = [...section.matchAll(/create table if not exists public\.(\w+) \(
 const body = (name: string) => tables.find(table => table.name === name)?.body ?? "";
 
 test("están las tablas de las cuentas y solo entra el servidor", () => {
-  assert.deepEqual(tables.map(table => table.name).sort(), ["account_sessions", "accounts"]);
+  assert.deepEqual(tables.map(table => table.name).sort(), ["account_handoffs", "account_sessions", "accounts"]);
   for (const { name } of tables) {
     assert.ok(section.includes(`alter table public.${name} enable row level security;`), `${name}: RLS`);
     assert.ok(section.includes(`revoke all on public.${name} from anon, authenticated;`), `${name}: revoke`);
@@ -48,4 +48,21 @@ test("la función de ingreso sigue las normas y no reemplaza el usuario de Googl
   assert.match(section, /grant execute on function public\.account_sign_in_google\(text, text, text\) to service_role;/);
   assert.match(section, /google_sub = coalesce\(a\.google_sub, excluded\.google_sub\)/);
   assert.match(section, /raise exception 'account_google_mismatch'/);
+});
+
+test("el código de traspaso se guarda solo como hash, atado al sitio y su host, y vence", () => {
+  const handoffs = body("account_handoffs");
+  assert.match(handoffs, /code_hash text not null unique check \(code_hash ~ '\^\[0-9a-f\]\{64\}\$'\)/);
+  assert.match(handoffs, /site_id text not null references public\.sites \(id\)/);
+  assert.match(handoffs, /host text not null/);
+  assert.match(handoffs, /expires_at timestamptz not null/);
+  assert.match(handoffs, /used_at timestamptz,/);
+});
+
+test("la contraseña se guarda solo como hash scrypt, y Google se queda con un correo no verificado", () => {
+  assert.match(body("accounts"), /password_hash text check/);
+  assert.match(section, /alter table public\.accounts add column if not exists password_hash text/);
+  assert.match(section, /password_hash = case when a\.email_verified then a\.password_hash else null end/);
+  assert.match(section, /add column if not exists adult_at timestamptz/);
+  assert.match(section, /alter table public\.strategy_votes add column if not exists account_id uuid references public\.accounts \(id\) on delete set null/);
 });
