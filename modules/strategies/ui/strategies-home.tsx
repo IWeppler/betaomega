@@ -1,8 +1,14 @@
+import Link from "next/link";
+import { faqPath } from "../domain/strategy";
 import type { StrategyCardData } from "./strategy-card";
 import { GlitchTitle } from "./glitch-title";
+import { ProfileLink } from "./profile-link";
 import { StrategyBrowser } from "./strategy-browser";
 
-/** The page with every published strategy (`strategiesPath`): the title, the count and the search over the cards. */
+const headerLink =
+  "inline-flex min-h-11 items-center text-sm font-semibold tracking-widest text-ink uppercase underline decoration-line-strong underline-offset-4 transition-colors duration-150 hover:text-accent-text hover:decoration-current";
+
+/** The page with every published strategy (`strategiesPath`): the title, the link to the frequent questions and the search over the cards. */
 export function StrategiesHome({
   siteName,
   strategies,
@@ -23,13 +29,11 @@ export function StrategiesHome({
           actuando de la misma manera, ya no es mas una victima, es complice del
           mal que le rodea
         </p>
-        {strategies.length > 0 && (
-          <p className="m-0 text-sm font-semibold text-ink tabular-nums">
-            {strategies.length === 1
-              ? "1 enemigo estratégico"
-              : `${strategies.length} enemigos estratégicos`}
-          </p>
-        )}
+        {/* The count is already on the filters («Todas 39»): this place leads to the questions instead. */}
+        <nav aria-label={`Más de ${siteName}`} className="flex flex-wrap justify-center gap-x-8">
+          <Link href={faqPath} className={headerLink}>Preguntas frecuentes</Link>
+          <ProfileLink className={headerLink} />
+        </nav>
       </header>
       {strategies.length ? (
         <StrategyBrowser strategies={strategies} />
