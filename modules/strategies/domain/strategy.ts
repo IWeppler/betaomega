@@ -34,8 +34,10 @@ export type Strategy = {
   description: string;
   /** One example per item. */
   examples: string[];
-  /** The solution told in words, optional. The public page shows it above the links to the voces sagradas. */
+  /** The solution for oneself (when the reader has this strategic enemy), told in words. Optional; the public page shows it first. */
   solutionText: string;
+  /** The solution for when the reader sees someone else follow this strategy. Optional; the public page shows it after the one for oneself. */
+  witnessSolutionText: string;
   /**
    * Ids of the voces sagradas of the solution site (Yakuchil) that answer it, in the book's order. Only ids: the names and addresses are read
    * from that site. Optional, like the text. Documents saved before there could be several have a single `solution`, which
@@ -134,7 +136,9 @@ function cleanStrategy(value: unknown, scale: number): Strategy {
     severity: severity as Severity,
     description: text(data.description, "La descripción", maxDescription),
     examples: cleanExamples(data.examples),
-    solutionText: text(data.solutionText, "El texto de la solución", maxSolutionText),
+    solutionText: text(data.solutionText, "El texto de la solución para uno mismo", maxSolutionText),
+    // Documents saved before this field existed have none: it reads as empty.
+    witnessSolutionText: text(data.witnessSolutionText, "El texto de la solución para cuando se presencia", maxSolutionText),
     solutions,
     published: data.published === true,
     ...(typeof data.publishedAt === "string" && !Number.isNaN(Date.parse(data.publishedAt)) ? { publishedAt: new Date(data.publishedAt).toISOString() } : {}),
@@ -205,6 +209,16 @@ export function publishedStrategies(list: Strategy[]): Strategy[] {
   return list.filter(s => s.published).sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }) || severityInfo[a.severity].marks - severityInfo[b.severity].marks);
 }
 
+/**
+ * The strategies before and after the one with `slug` in `list` (the public order, `publishedStrategies`), for the buttons at the end of its
+ * page. Null at either end: the first has no previous and the last no next.
+ */
+export function neighborsOf<T extends Pick<Strategy, "slug">>(list: T[], slug: string): { previous: T | null; next: T | null } {
+  const at = list.findIndex(s => s.slug === slug);
+  if (at === -1) return { previous: null, next: null };
+  return { previous: list[at - 1] ?? null, next: list[at + 1] ?? null };
+}
+
 /** Only those of one severity, or all of them without one. */
 export const bySeverity = <T extends Pick<Strategy, "severity">>(list: T[], severity: Severity | null) => (severity ? list.filter(s => s.severity === severity) : list);
 
@@ -264,7 +278,7 @@ export const searchKeyOf = (strategy: Pick<Strategy, "name" | "description">, ma
 export const matchesQuery = (key: string, query: string) => plainText(query).split(" ").filter(Boolean).every(word => key.includes(word));
 
 /** A new strategy for the panel's form. */
-export const blankStrategy = (id: string): Strategy => ({ id, slug: "", name: "", severity: "leve", description: "", examples: [], solutionText: "", solutions: [], published: false });
+export const blankStrategy = (id: string): Strategy => ({ id, slug: "", name: "", severity: "leve", description: "", examples: [], solutionText: "", witnessSolutionText: "", solutions: [], published: false });
 
 /** The list with one strategy put in place of the one with its id, or added at the front when it is new. */
 export function withStrategy(list: StrategyList, strategy: Strategy): StrategyList {

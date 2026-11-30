@@ -419,11 +419,11 @@ export function StrategyForm({
             Solución
           </legend>
           <p className="m-0 -mt-2 text-sm text-muted">
-            Las dos partes son opcionales.
+            Todo es opcional. En el sitio, cada texto se muestra aparte y los links van al final.
           </p>
           <Field
-            label="Texto"
-            hint="Se muestra arriba de los links."
+            label="Para uno mismo"
+            hint="Si quien lee tiene este enemigo estratégico."
             htmlFor="strategy-solution-text"
           >
             <textarea
@@ -434,6 +434,21 @@ export function StrategyForm({
               value={draft.solutionText}
               disabled={busy}
               onChange={(event) => set("solutionText", event.target.value)}
+            />
+          </Field>
+          <Field
+            label="Cuando se presencia"
+            hint="Si quien lee ve a otra persona con este enemigo estratégico."
+            htmlFor="strategy-witness-solution-text"
+          >
+            <textarea
+              id="strategy-witness-solution-text"
+              className={`${fieldClass} field-sizing-content min-h-24`}
+              rows={4}
+              maxLength={5000}
+              value={draft.witnessSolutionText}
+              disabled={busy}
+              onChange={(event) => set("witnessSolutionText", event.target.value)}
             />
           </Field>
           <Field

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyStrategyChange, blankStrategy, bySeverity, cleanStrategyChange,cleanStrategyList, excerptOf, matchesQuery, searchKeyOf, psalmOf, sortStrategies, publishedStrategies, solutionsOf, stampPublished, StrategyValidationError, withoutStrategy, withStrategy, type Strategy } from "./strategy.ts";
+import { applyStrategyChange, blankStrategy, neighborsOf, bySeverity, cleanStrategyChange,cleanStrategyList, excerptOf, matchesQuery, searchKeyOf, psalmOf, sortStrategies, publishedStrategies, solutionsOf, stampPublished, StrategyValidationError, withoutStrategy, withStrategy, type Strategy } from "./strategy.ts";
 
 const cover = "/api/images/katawmgil/0b4b2b7e-1d9a-4c3e-9a51-6c2f0e4d8a11.webp";
 const hover = "/api/images/katawmgil/8f1d2c3b-4a5e-4f60-8b7c-9d0e1f2a3b4c.webp";
 const complete = (over: Partial<Strategy> = {}): Strategy => ({
   id: "a", slug: "", name: "Postergar", cover, hover, severity: "grave",
-  description: "Se pospone lo importante.", examples: ["Estudiar la noche anterior"], solutionText: "", solutions: ["voz-1"], published: true, ...over,
+  description: "Se pospone lo importante.", examples: ["Estudiar la noche anterior"], solutionText: "", witnessSolutionText: "", solutions: ["voz-1"], published: true, ...over,
 });
 const list = (...strategies: unknown[]) => cleanStrategyList({ revision: 0, severityScale: 2, strategies });
 
@@ -43,7 +43,7 @@ test("la solución tiene texto y link, los dos opcionales, y una guardada antes 
   const old: Record<string, unknown> = { ...complete() };
   delete old.solutionText;
   assert.equal(list(old).strategies[0].solutionText, "");
-  assert.throws(() => list(complete({ solutionText: "a".repeat(5001) })), /texto de la solución es demasiado largo/);
+  assert.throws(() => list(complete({ solutionText: "a".repeat(5001) })), /texto de la solución para uno mismo es demasiado largo/);
 });
 
 test("la tarjeta muestra el comienzo de la descripción, cortado en una palabra", () => {
@@ -198,4 +198,24 @@ test("el buscador encuentra por nombre o descripción sin tildes, con todas las 
   assert.ok(!matchesQuery(key, "tareas dinero"));
   assert.ok(matchesQuery(key, "  "));
   assert.equal(searchKeyOf({ name: "A", description: "b".repeat(1000) }).length, 600);
+});
+
+test("las dos soluciones se guardan aparte, y una ficha vieja sin la de presenciar la lee vacía", () => {
+  const [both] = list(complete({ solutionText: " Para mí. ", witnessSolutionText: "  Para cuando lo veo.  " })).strategies;
+  assert.equal(both.solutionText, "Para mí.");
+  assert.equal(both.witnessSolutionText, "Para cuando lo veo.");
+  const old: Record<string, unknown> = complete();
+  delete old.witnessSolutionText;
+  assert.equal(list(old).strategies[0].witnessSolutionText, "");
+  assert.throws(() => list(complete({ witnessSolutionText: "a".repeat(5001) })), /solución para cuando se presencia es demasiado largo/);
+  assert.throws(() => list({ ...complete(), witnessSolutionText: 3 }), /solución para cuando se presencia es inválido/);
+});
+
+test("la anterior y la siguiente siguen el orden público, y en los extremos no hay", () => {
+  const order = [{ slug: "a" }, { slug: "b" }, { slug: "c" }];
+  assert.deepEqual(neighborsOf(order, "b"), { previous: { slug: "a" }, next: { slug: "c" } });
+  assert.deepEqual(neighborsOf(order, "a"), { previous: null, next: { slug: "b" } });
+  assert.deepEqual(neighborsOf(order, "c"), { previous: { slug: "b" }, next: null });
+  assert.deepEqual(neighborsOf([{ slug: "a" }], "a"), { previous: null, next: null });
+  assert.deepEqual(neighborsOf(order, "x"), { previous: null, next: null });
 });

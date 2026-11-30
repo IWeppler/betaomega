@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { excerptOf, solutionsOf } from "@/modules/strategies";
+import { excerptOf, neighborsOf, solutionsOf, type Strategy } from "@/modules/strategies";
 import { StrategyDetail } from "@/modules/strategies/ui/public";
 import { siteStrategies, strategySite } from "../public-data";
 
@@ -16,7 +16,11 @@ async function find(params: Props["params"]) {
   const { slug } = await params;
   const data = await siteStrategies(site);
   const strategy = data.strategies.find(s => s.slug === slug);
-  return strategy ? { site, strategy, solutions: solutionsOf(strategy, data.solutions), solutionSite: data.solutionSite } : null;
+  if (!strategy) return null;
+  // Only the address and the name of the neighbours travel to the page, not their whole texts.
+  const near = neighborsOf(data.strategies, slug);
+  const brief = (s: Strategy | null) => (s ? { slug: s.slug, name: s.name } : null);
+  return { site, strategy, solutions: solutionsOf(strategy, data.solutions), solutionSite: data.solutionSite, previous: brief(near.previous), next: brief(near.next) };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
