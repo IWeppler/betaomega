@@ -137,7 +137,8 @@ export function centralOriginFor(requestHost: string, panelHosts: string) {
   const [hostname, port] = requestHost.toLowerCase().split(":");
   const hosts = panelHosts.split(",").map(host => host.trim().toLowerCase()).filter(Boolean);
   if (hostname.endsWith(".localhost") || hostname === "localhost") {
-    const local = hosts.find(host => host.endsWith(".localhost")) ?? "panel.localhost";
+    // Plain "localhost" counts too: Google refuses redirects to *.localhost, so testing its sign-in locally needs PANEL_HOSTS with localhost.
+    const local = hosts.find(host => host === "localhost" || host.endsWith(".localhost")) ?? "panel.localhost";
     return `http://${local}${port ? `:${port}` : ""}`;
   }
   return `https://${hosts.find(host => !host.endsWith(".localhost")) ?? "betayomega.vercel.app"}`;

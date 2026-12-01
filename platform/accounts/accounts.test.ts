@@ -120,6 +120,8 @@ test("volver dentro del mismo host acepta solo rutas propias", () => {
 test("desde un sitio, el ingreso y el perfil están en el host del panel", () => {
   assert.equal(centralOriginFor("katawmgil.vercel.app", "betayomega.vercel.app,panel.localhost"), "https://betayomega.vercel.app");
   assert.equal(centralOriginFor("katawmgil.localhost:3000", "betayomega.vercel.app,panel.localhost"), "http://panel.localhost:3000");
+  // Google only accepts http://localhost for local redirects, so a local panel may live there.
+  assert.equal(centralOriginFor("katawmgil.localhost:3000", "betayomega.vercel.app,localhost"), "http://localhost:3000");
 });
 
 test("el perfil de cada app vive bajo /perfil y no es una página del panel", () => {
