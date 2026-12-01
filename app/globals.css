@@ -270,6 +270,28 @@
   body:has([data-theme="estrategias"]) {
     background: #0c0c0e;
   }
+  /* Dictionary sites (Iqusion): light and calm, made for reading. The accent comes from sites.options. */
+  [data-theme="diccionario"] {
+    --color-bg: #f7f8f7;
+    --color-surface: #ffffff;
+    --color-sidebar: #eef1ef;
+    --color-surface-sidebar: #e1e6e3;
+    --color-sunken: #eef1ef;
+    --color-ink: #141c19;
+    --color-muted: #4d5a55;
+    --color-line: #dfe5e2;
+    --color-line-strong: #c4cdc9;
+    --color-accent-text: var(--color-accent);
+    --color-accent-hover: color-mix(in srgb, var(--color-accent) 85%, black);
+    --color-accent-ink: #ffffff;
+    --color-accent-soft: color-mix(in srgb, var(--color-accent) 10%, white);
+    --color-accent-wash: color-mix(in srgb, var(--color-accent) 22%, white);
+    --color-focus: var(--color-accent);
+    --radius-card: 16px;
+    --radius-field: 12px;
+    --font-display: var(--font-dictionary-display), Georgia, serif;
+    --font-text: var(--font-dictionary-text), system-ui, sans-serif;
+  }
 }
 
 @keyframes arrive {

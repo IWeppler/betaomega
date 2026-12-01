@@ -3,7 +3,7 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSelectedLayoutSegment } from "next/navigation";
-import { BellRing, ExternalLink, LogOut, Menu, X } from "lucide-react";
+import { AppWindow, BellRing, ExternalLink, LogOut, Menu, X } from "lucide-react";
 import { api } from "@/app/admin-fields";
 import { productWords } from "@/lib/products";
 import { panelKinds } from "./kinds";
@@ -37,8 +37,9 @@ export function PanelShell({ site, sites, children }: { site: SiteSummary; sites
   const { ready, loadError, reload, busy, flushRef, setError, badges } = usePanel();
   // Every site shares the [site] tree, so a section of another kind (/comidasdelcielo/tonicos) must not render.
   const segment = useSelectedLayoutSegment();
-  // "avisos" belongs to the panel, not to a kind: every site opens the same screen (docs/tareas-notificaciones.md).
-  const known = segment === null || segment === "avisos" || sections(site).some(item => item.path === segment);
+  // "avisos" and "aplicaciones" belong to the panel, not to a kind: every site opens the same screen (docs/tareas-notificaciones.md and the
+  // table that turns each app on or off, modules/apps).
+  const known = segment === null || segment === "avisos" || segment === "aplicaciones" || sections(site).some(item => item.path === segment);
   const [open, setOpen] = useState(false);
   const notices = useSiteNotices(site.id, sites.map(item => item.id));
   const waiting = Object.values(notices).reduce((sum, notice) => sum + notice.count, 0);
@@ -93,6 +94,7 @@ export function PanelShell({ site, sites, children }: { site: SiteSummary; sites
         })}
       </nav>
       <div className="mt-auto grid gap-0.5 border-t border-line pt-3">
+        <Link className={`${navRow} ${navRowCurrent}`} href={`/${site.id}/aplicaciones`} aria-current={current("aplicaciones") ? "page" : undefined} onClick={e => void leave(`/${site.id}/aplicaciones`, e)}><AppWindow {...iconProps} />Aplicaciones</Link>
         <Link className={`${navRow} ${navRowCurrent}`} href={`/${site.id}/avisos`} aria-current={current("avisos") ? "page" : undefined} onClick={e => void leave(`/${site.id}/avisos`, e)}><BellRing {...iconProps} />Avisos al celular</Link>
         <a className={navRow} href={site.inactive ? `/vista-previa/${site.id}` : site.url} target="_blank" rel="noopener noreferrer"><ExternalLink {...iconProps} />{site.inactive ? "Vista previa" : "Ver sitio"}</a>
         <button className={navRow} onClick={() => void logout()}><LogOut {...iconProps} />Cerrar sesión</button>

@@ -4,7 +4,7 @@ import Image from "next/image";
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { productWords } from "@/lib/products";
-import type { ProductSiteOptions, SiteKind } from "@/lib/sites";
+import { siteKindLabels as kindLabel, type ProductSiteOptions, type SiteKind } from "@/lib/sites";
 import type { SiteNotice } from "./site-notices";
 
 /** What the panel's client side knows of a site. The server fills it from the registry: client code must not import the site list. */
@@ -18,13 +18,6 @@ export type SiteSummary = {
   inactive?: boolean;
 };
 
-const kindLabel: Record<SiteKind, string> = {
-  herboristeria: "Hierbas",
-  recetas: "Recetas",
-  productos: "Productos",
-  sauna: "Sauna",
-  estrategias: "Estrategias",
-};
 /** Under the site's name: its kind, or what a product site calls its items ("Voces sagradas"). */
 const siteLabel = (site: SiteSummary) => {
   const items = site.products?.items;

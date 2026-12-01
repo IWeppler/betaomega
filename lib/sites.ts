@@ -1,7 +1,16 @@
 // Types and pure helpers for the public sites. The live registry is the `sites` table (lib/site-registry.ts); this file only holds
 // the seed used when the table is missing or unreachable, so the sites never go down with the database. Keep it free of server-only code.
-export const siteKinds = ["herboristeria", "recetas", "productos", "sauna", "estrategias"] as const;
+export const siteKinds = ["herboristeria", "recetas", "productos", "sauna", "estrategias", "diccionario"] as const;
 export type SiteKind = (typeof siteKinds)[number];
+/** What the panel calls each kind of site: under the site's name in the switcher and in the Aplicaciones table. */
+export const siteKindLabels: Record<SiteKind, string> = {
+  herboristeria: "Hierbas",
+  recetas: "Recetas",
+  productos: "Productos",
+  sauna: "Sauna",
+  estrategias: "Estrategias",
+  diccionario: "Diccionario",
+};
 /** What changes between product sites (kind "productos"). */
 export type ProductSiteOptions = {
   /** What the site calls what it publishes, in lower case. `productWords` (lib/products.ts) builds the phrases. */
@@ -42,6 +51,17 @@ export type StrategySiteOptions = {
   /** Picture in public/ behind every page, with parallax (modules/strategies/ui/parallax-backdrop.tsx). Without it, the ground is plain. */
   backdrop?: string;
 };
+/** What changes between dictionary sites (kind "diccionario", modules/dictionary): today Iqusion, Spanish and other languages to yhwhnez. */
+export type DictionarySiteOptions = {
+  /** Accent colour of the public site. It must keep 4.5:1 contrast with white text. */
+  accent: string;
+  /** Icon files in public/, pre-rendered by scripts/generate-icons.mjs. Without them, /icon draws the site's initial. */
+  icon?: { any: string; maskable: string };
+  /** Social card, 1200 × 630. Without it, the pages share no image. */
+  og?: string;
+  /** The logo as it is, shown at the top of the home page. */
+  logo?: string;
+};
 export type Site = {
   id: string;
   kind: SiteKind;
@@ -58,16 +78,20 @@ export type Site = {
   products?: ProductSiteOptions;
   /** Strategy sites only. */
   strategies?: StrategySiteOptions;
+  /** Dictionary sites only. */
+  dictionary?: DictionarySiteOptions;
+  /** Left out of the apps page of the panel's host (app/central), though it may be active on its own host. Switched in the panel's Aplicaciones. */
+  unlisted?: true;
   /** Being prepared: the panel manages it, the public cannot reach it. Only lib/site-registry.ts's panel functions return such a site. */
   inactive?: true;
 };
 
 /** The sites that existed before the registry table. Fallback only: read sites through lib/site-registry.ts. */
 export const seedSites: Site[] = [
-  { id: "nekurel", kind: "herboristeria", name: "Ñekurel", domains: ["nekurel.com", "nekurel.vercel.app", "nekurel.localhost"], url: "https://nekurel.vercel.app", catalogKey: "catalog" },
+  { id: "nekurel", kind: "herboristeria", name: "Ñekurel", domains: ["nekurel.com", "nekurel.vercel.app", "nekurel.localhost"], url: "https://nekurel.vercel.app", catalogKey: "catalog", unlisted: true },
   // No own domain yet: add it to `domains` and `url` once it is bought.
   { id: "comidasdelcielo", kind: "recetas", name: "Comidas del cielo", domains: ["comidasdelcielo.vercel.app", "comidasdelcielo.localhost"], url: "https://comidasdelcielo.vercel.app", panelIcon: "/comidasdelcielo-icon.png" },
-  { id: "purificacion", kind: "productos", name: "Purificación", domains: ["purificacion.vercel.app", "purificacion.localhost"], url: "https://purificacion.vercel.app", panelIcon: "/purificacion-icon.png", products: { items: { one: "agua", many: "aguas", feminine: true }, descriptionLabel: "Cómo se obtiene", application: true, accent: "#0b6e99", icon: { any: "/purificacion-icon.png", maskable: "/purificacion-icon-maskable.png" } } },
+  { id: "purificacion", kind: "productos", name: "Purificación", domains: ["purificacion.vercel.app", "purificacion.localhost"], url: "https://purificacion.vercel.app", panelIcon: "/purificacion-icon.png", products: { items: { one: "agua", many: "aguas", feminine: true }, descriptionLabel: "Cómo se obtiene", application: true, accent: "#0b6e99", icon: { any: "/purificacion-icon.png", maskable: "/purificacion-icon-maskable.png" } }, unlisted: true },
   { id: "yakuchil", kind: "productos", name: "Yakuchil", domains: ["yakuchil.vercel.app", "yakuchil.localhost"], url: "https://yakuchil.vercel.app", panelIcon: "/icons/yakuchil-icon-64.png", products: { items: { one: "voz sagrada", many: "voces sagradas", feminine: true }, descriptionLabel: "Descripción", application: false, accent: "#8a5a12", icon: { any: "/yakuchil-icon.png", maskable: "/yakuchil-icon-maskable.png" }, appColor: "#000000", og: "/icons/yakuchil-og.jpg", advice: { chapterName: "Zanshei" }, landing: "news" } },
 ];
 

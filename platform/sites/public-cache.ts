@@ -15,6 +15,7 @@ export const publicTags = {
   sauna: "public-sauna",
   advice: "public-advice",
   strategies: "public-strategies",
+  dictionary: "public-dictionary",
 } as const;
 
 /**
