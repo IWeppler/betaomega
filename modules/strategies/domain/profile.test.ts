@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { profileVotes } from "./profile.ts";
+import { profileVotes, voteTally } from "./profile.ts";
 import type { Strategy } from "./strategy.ts";
 
 const strategy = (id: string, over: Partial<Strategy> = {}): Strategy => ({
@@ -22,4 +22,9 @@ test("una estrategia que ya no está publicada no aparece, y una solución vací
   const votes = profileVotes([{ strategyId: "x", kind: "self" }, { strategyId: "a", kind: "other" }], [strategy("a", { witnessSolutionText: "  " })]);
   assert.equal(votes.length, 1);
   assert.equal(votes[0].solution, null);
+});
+
+test("el resumen del perfil cuenta los votos de cada tipo", () => {
+  assert.deepEqual(voteTally([{ kind: "self" }, { kind: "other" }, { kind: "self" }]), { self: 2, other: 1, total: 3 });
+  assert.deepEqual(voteTally([]), { self: 0, other: 0, total: 0 });
 });

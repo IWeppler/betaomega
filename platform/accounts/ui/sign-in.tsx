@@ -1,3 +1,4 @@
+import { Blobatar } from "@blobatar/react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/platform/auth/server";
@@ -8,6 +9,7 @@ import {
   signInProblem,
   signInProblems,
   signInRoute,
+  signsUp,
 } from "../index";
 import { currentAccount, isAdminAccount, signInTarget } from "../server";
 import { OpenPanel } from "./open-panel";
@@ -23,7 +25,8 @@ const single = (value: string | string[] | undefined) =>
 
 /**
  * /ingresar on the panel's host: the one place where everybody signs in, visitors and administrators, for every site (docs/ROADMAP.md, C1). Who
- * is already in goes on according to their role (signInRoute): an administrator to the panel, anyone else back where they came from.
+ * is already in goes on according to their role (signInRoute): an administrator to the panel, anyone else back where they came from. With
+ * `?modo=registro` (the «Registrarse» buttons) it opens on the form to create an account.
  */
 export async function SignIn({ searchParams }: Props) {
   const params = await searchParams;
@@ -107,12 +110,8 @@ export async function SignIn({ searchParams }: Props) {
           {account ? (
             <div className="mt-8 flex w-full flex-col gap-3">
               <div className="flex items-center gap-3 rounded-field border border-white/10 bg-white/10 px-3 py-2.5 text-left md:border-line md:bg-bg">
-                <span
-                  aria-hidden="true"
-                  className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft font-semibold text-accent-text"
-                >
-                  {(account.name || account.email).charAt(0).toUpperCase()}
-                </span>
+                {/* The person's picture, the same blobatar as on the start page and the profile (app/central/avatar.tsx). */}
+                <Blobatar name={account.email} size={36} background="circle" alt="" className="block shrink-0" />
                 <span className="grid min-w-0">
                   <span className="truncate font-medium">{account.name || account.email}</span>
                   {account.name && <span className="truncate text-sm text-white/60 md:text-muted">{account.email}</span>}
@@ -129,7 +128,7 @@ export async function SignIn({ searchParams }: Props) {
             </div>
           ) : (
             <div className="mt-8 w-full">
-              <WaysIn googleHref={google} after={after} />
+              <WaysIn googleHref={google} after={after} signUp={signsUp(single(params.modo))} />
             </div>
           )}
         </div>

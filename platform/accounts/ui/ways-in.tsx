@@ -11,10 +11,10 @@ const titles: Record<Exclude<Mode, "start">, string> = { login: "Ingresá con tu
 /**
  * The ways in on /ingresar. At first, Google and «Continuar con correo»; choosing the email turns this same block into its form (no unfolding
  * below), to sign in or to register, with a way back. After either, the browser goes to `after` (/ingresar again), which sends each person where
- * their role says: the panel, the site they came from or their profile.
+ * their role says: the panel, the site they came from or their profile. With `signUp` it opens on the form to create an account.
  */
-export function WaysIn({ googleHref, after }: { googleHref: string; after: string }) {
-  const [mode, setMode] = useState<Mode>("start");
+export function WaysIn({ googleHref, after, signUp = false }: { googleHref: string; after: string; signUp?: boolean }) {
+  const [mode, setMode] = useState<Mode>(signUp ? "register" : "start");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);

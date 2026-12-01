@@ -7,8 +7,14 @@ export const ACCOUNT_COOKIE = "bo_account";
 export const SESSION_SECONDS = 180 * 24 * 3_600;
 
 export const SIGN_IN_PATH = "/ingresar";
-/** A visitor's page on the panel's host: their account and what they did on the sites. */
+/** A visitor's page on the panel's host: their account and a summary card for each site where they did something. */
 export const PROFILE_PATH = "/perfil";
+/** The detail of what a person did on one site (their votes, later their bookings or recipes), under the profile. */
+export const profileSitePath = (siteId: string) => `${PROFILE_PATH}/${encodeURIComponent(siteId)}`;
+/** The sign-in opened on the form to create an account, for the «Registrarse» buttons. */
+export const SIGN_UP_PATH = `${SIGN_IN_PATH}?modo=registro`;
+/** Whether /ingresar opens on the form to create an account (`?modo=registro`) or on the ways in. */
+export const signsUp = (modo: string | null | undefined) => modo === "registro";
 /** On the panel's host: issues the one-time code that carries the account to a site (C2). */
 export const HANDOFF_PATH = "/api/cuenta/traspaso";
 /** On a site's host: turns that code into the site's own session. */
@@ -111,10 +117,10 @@ export type AccountRole = "visitor" | "admin";
 /** Anything but "admin" is a visitor: an unknown value never opens the panel. */
 export const roleOf = (value: unknown): AccountRole => (value === "admin" ? "admin" : "visitor");
 
-/** A path of the panel on the central host: relative, and neither the start page ("/", the apps) nor the sign-in page. */
+/** A path of the panel on the central host: relative, and neither the start page ("/", the apps), the sign-in page nor the profile and its pages. */
 const centralPages = [SIGN_IN_PATH, PROFILE_PATH];
 export const isPanelPath = (target: string) =>
-  target.startsWith("/") && target !== "/" && !centralPages.some(page => target === page || target.startsWith(`${page}?`));
+  target.startsWith("/") && target !== "/" && !centralPages.some(page => target === page || target.startsWith(`${page}?`) || target.startsWith(`${page}/`));
 
 /** The way to a site for someone signed in: through the handoff, which gives that site its own session. */
 export const handoffPath = (siteAddress: string) => `${HANDOFF_PATH}?${new URLSearchParams({ volver: siteAddress })}`;

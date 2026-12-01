@@ -12,6 +12,13 @@ export type ProfileVote = {
   solution: { heading: string; text: string } | null;
 };
 
+/** How many votes of each kind, for the summary card of a site on the profile. */
+export function voteTally(votes: Pick<ProfileVote, "kind">[]): Record<VoteKind, number> & { total: number } {
+  const self = votes.filter(vote => vote.kind === "self").length;
+  const other = votes.filter(vote => vote.kind === "other").length;
+  return { self, other, total: self + other };
+}
+
 /** The votes on strategies still published, in the votes' order (the latest first). A strategy no longer published is left out. */
 export function profileVotes(votes: { strategyId: string; kind: VoteKind }[], published: Strategy[]): ProfileVote[] {
   const byId = new Map(published.map(strategy => [strategy.id, strategy]));
