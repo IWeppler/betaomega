@@ -3,7 +3,7 @@
 import { BookA, Languages, Search, type LucideIcon } from "lucide-react";
 import { useDeferredValue, useRef, useState, type KeyboardEvent } from "react";
 import { filterEntries, kindCounts, wordKindLabel, wordKinds, type EntryInput, type WordKind } from "../domain/entry";
-import { glass, Translator } from "./translator";
+import { frosted, glass, Translator } from "./translator";
 
 /** What the public page gets of each entry. */
 export type PublicEntry = EntryInput & { id: string };
@@ -15,7 +15,7 @@ const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
 ];
 
 const step = 60;
-const chip = "inline-flex min-h-10 shrink-0 cursor-pointer snap-start items-center gap-1.5 rounded-full whitespace-nowrap border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-sunken has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
+const chip = `inline-flex min-h-10 shrink-0 cursor-pointer snap-start items-center gap-1.5 rounded-full whitespace-nowrap ${frosted} px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface/90 has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus`;
 
 /** The dictionary tab: one big search in either language, the kinds as chips, and the words a batch at a time. */
 function Dictionary({ entries }: { entries: PublicEntry[] }) {
@@ -34,7 +34,7 @@ function Dictionary({ entries }: { entries: PublicEntry[] }) {
       <Search size={20} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
       <input type="search" value={query} onChange={event => change(() => setQuery(event.target.value))} placeholder="Buscar en yhwhnez o en español"
         autoComplete="off" spellCheck={false}
-        className="min-h-14 w-full rounded-full border border-line bg-surface pr-5 pl-12 text-lg text-ink shadow-sm outline-none placeholder:text-muted focus:border-accent" />
+        className={`min-h-14 w-full rounded-full ${frosted} pr-5 pl-12 text-lg text-ink outline-none placeholder:text-muted focus:border-accent`} />
     </label>
     {/* min-w-0: a fieldset is at least as wide as its content by default, so the sliding row below would widen the whole page. */}
     <fieldset className="m-0 min-w-0 border-0 p-0">
@@ -53,7 +53,7 @@ function Dictionary({ entries }: { entries: PublicEntry[] }) {
     <p className={`m-0 text-sm text-ink ${glass}`} aria-live="polite">{rows.length === 1 ? "Una palabra" : `${rows.length} palabras`}</p>
     {rows.length === 0
       ? <p className={`m-0 text-ink ${glass}`}>No encontramos esa palabra. Probá con otra o con otro tipo.</p>
-      : <ul className="m-0 list-none divide-y divide-line overflow-hidden rounded-card border border-line bg-surface p-0 shadow-sm">
+      : <ul className={`m-0 list-none divide-y divide-line overflow-hidden rounded-card ${frosted} p-0`}>
         {rows.slice(0, limit).map(entry => <li key={entry.id} className="grid gap-1 px-5 py-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-baseline sm:gap-6">
           <strong lang="und" className="text-lg font-semibold text-accent-text">{entry.word}</strong>
           <span className="grid gap-0.5">
@@ -64,7 +64,7 @@ function Dictionary({ entries }: { entries: PublicEntry[] }) {
         </li>)}
       </ul>}
     {rows.length > limit && <div className="flex justify-center"><button type="button" onClick={() => setLimit(value => value + step)}
-      className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-5 font-medium text-ink hover:bg-sunken">Mostrar más</button></div>}
+      className={`inline-flex min-h-11 items-center rounded-full ${frosted} px-5 font-medium text-ink hover:bg-surface/90`}>Mostrar más</button></div>}
   </section>;
 }
 
@@ -91,7 +91,7 @@ export function DictionaryHome({ siteId, entries }: { siteId: string; entries: P
         <Icon size={18} aria-hidden="true" />{label}
       </button>)}
     </div>
-    {entries.length === 0 && <p className="m-0 rounded-card border border-line bg-surface px-5 py-4 text-ink">Estamos cargando el diccionario. Pronto vas a poder traducir y buscar palabras.</p>}
+    {entries.length === 0 && <p className={`m-0 rounded-card ${frosted} px-5 py-4 text-ink`}>Estamos cargando el diccionario. Pronto vas a poder traducir y buscar palabras.</p>}
     <div role="tabpanel" id="panel-translate" aria-labelledby="tab-translate" hidden={tab !== "translate"}><Translator siteId={siteId} entries={entries} /></div>
     <div role="tabpanel" id="panel-dictionary" aria-labelledby="tab-dictionary" hidden={tab !== "dictionary"}><Dictionary entries={entries} /></div>
   </div>;

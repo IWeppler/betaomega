@@ -47,6 +47,11 @@ export function cleanEntryInput(value: unknown): EntryInput {
 
 /** A meaning in Spanish still waiting for its word in yhwhnez: listed in the panel as «Por traducir», left out of the public site. */
 export const isDraft = (entry: { word: string }) => !entry.word.trim();
+/** A word as the public site shows it: only its first letter in capitals ("HAKUNA" and "hakuna" read "Hakuna"). Stored words keep what was loaded. */
+export const displayWord = (word: string) => {
+  const lower = word.toLocaleLowerCase("es");
+  return lower.charAt(0).toLocaleUpperCase("es") + lower.slice(1);
+};
 /** How an entry is named in notices and titles: its word, or its meaning while it is a draft. */
 export const entryName = (entry: { word: string; meaning: string }) => entry.word || entry.meaning;
 

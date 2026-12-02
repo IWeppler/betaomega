@@ -13,6 +13,8 @@ const languages: Record<Direction, { from: string; to: string }> = {
 
 /** Frosted glass under text that sits on the site's picture, so it reads over any part of it. */
 export const glass = "w-fit max-w-full rounded-2xl border border-white/60 bg-surface/70 px-3 py-1.5 shadow-sm backdrop-blur-md";
+/** The same frosted glass for the boxes (cards, search, chips, buttons): the picture shows through, blurred. */
+export const frosted = "border border-white/60 bg-surface/70 shadow-sm backdrop-blur-md";
 
 const iconButton = "grid size-11 place-items-center rounded-full text-muted transition-colors duration-150 hover:bg-ink/6 hover:text-ink disabled:opacity-40";
 
@@ -65,7 +67,7 @@ function ReportMissing({ siteId, words, sent, onSent }: { siteId: string; words:
   if (!pending.length) return message ? <p className={`m-0 text-sm text-ink ${glass}`} role="status">{message}</p> : null;
   return <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
     <button type="button" onClick={() => void send()} disabled={busy}
-      className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-sunken disabled:opacity-60">
+      className={`inline-flex min-h-10 items-center gap-2 rounded-full ${frosted} px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface/90 disabled:opacity-60`}>
       <Send size={16} aria-hidden="true" />{busy ? "Enviando…" : pending.length === 1 ? "Avisanos que falta" : "Avisanos que faltan"}
     </button>
     <span className={`text-sm text-ink ${glass}`} role="status">{message || "Las sumamos al diccionario para traducirlas."}</span>
@@ -104,7 +106,7 @@ export function Translator({ siteId, entries }: { siteId: string; entries: Entry
   };
 
   return <section className="grid gap-3" aria-label="Traductor">
-    <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
+    <div className={`overflow-hidden rounded-card ${frosted}`}>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-line px-2 py-1.5">
         <span className="justify-self-center px-3 py-2 font-semibold text-accent-text" id="translator-from">{from}</span>
         <button type="button" onClick={swap} className={iconButton} aria-label={`Invertir: traducir de ${to} a ${from}`} title="Invertir idiomas">
@@ -121,7 +123,7 @@ export function Translator({ siteId, entries }: { siteId: string; entries: Entry
           {text && <button type="button" onClick={clear} className={`${iconButton} absolute top-2.5 right-2.5`} aria-label="Borrar el texto"><X size={20} aria-hidden="true" /></button>}
           <span className="px-5 pb-3 text-right text-xs text-muted tabular-nums">{text.length} / {maxTranslateLength}</span>
         </div>
-        <div className="grid grid-rows-[1fr_auto] bg-sunken">
+        <div className="grid grid-rows-[1fr_auto] bg-sunken/40">
           <output aria-labelledby="translator-to" aria-live="polite"
             className="block min-h-44 px-5 py-5 text-xl leading-relaxed break-words whitespace-pre-wrap text-ink md:min-h-64 md:text-2xl">
             {filled ? <Result pieces={pieces} direction={direction} /> : <span className="text-muted">Traducción</span>}

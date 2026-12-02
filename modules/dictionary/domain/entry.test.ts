@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { byWord, cleanEntries, cleanEntryInput, DictionaryValidationError, entryName, filterEntries, isDraft, isRequested, kindCounts, requestedNote, searchKey, wordKindIds, type EntryInput } from "./entry.ts";
+import { byWord, cleanEntries, cleanEntryInput, DictionaryValidationError, displayWord, entryName, filterEntries, isDraft, isRequested, kindCounts, requestedNote, searchKey, wordKindIds, type EntryInput } from "./entry.ts";
 
 const entry = (word: string, meaning: string, kind: EntryInput["kind"] = "sustantivo"): EntryInput => ({ word, meaning, kind, note: "" });
 
@@ -70,4 +70,11 @@ test("las pedidas en el traductor son borradores con su nota, y tienen su filtro
   assert.ok(!isRequested(done));
   assert.deepEqual(filterEntries([asked, loaded, done], { status: "requested" }).map(item => item.meaning), ["perro"]);
   assert.equal(filterEntries([asked, loaded, done], { status: "drafts" }).length, 2);
+});
+
+test("displayWord leaves only the first letter in capitals", () => {
+  assert.equal(displayWord("HAKUNA"), "Hakuna");
+  assert.equal(displayWord("ÑANDÚ RÁPIDO"), "Ñandú rápido");
+  assert.equal(displayWord("kawa"), "Kawa");
+  assert.equal(displayWord(""), "");
 });
