@@ -28,7 +28,7 @@ function Dictionary({ entries }: { entries: PublicEntry[] }) {
   const kinds = wordKinds.filter(item => counts[item.id] > 0);
   const change = (next: () => void) => { next(); setLimit(step); };
 
-  return <section className="grid gap-4" aria-label="Diccionario">
+  return <section className="grid grid-cols-1 gap-4" aria-label="Diccionario">
     <label className="relative block">
       <span className="sr-only">Buscar una palabra en yhwhnez o en español</span>
       <Search size={20} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
@@ -36,11 +36,13 @@ function Dictionary({ entries }: { entries: PublicEntry[] }) {
         autoComplete="off" spellCheck={false}
         className="min-h-14 w-full rounded-full border border-line bg-surface pr-5 pl-12 text-lg text-ink shadow-sm outline-none placeholder:text-muted focus:border-accent" />
     </label>
-    <fieldset className="m-0 border-0 p-0">
+    {/* min-w-0: a fieldset is at least as wide as its content by default, so the sliding row below would widen the whole page. */}
+    <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="sr-only">Tipo de palabra</legend>
       {/* One row that slides sideways instead of wrapping. It runs to the screen's edges on a phone (the same on both sides), its scrollbar
-          hidden; the fade at the right says there is more. The vertical padding keeps the focus ring from being clipped. */}
-      <div className="-mx-4 flex snap-x gap-2 overflow-x-auto overscroll-x-contain px-4 py-1 [scrollbar-width:none] mask-r-from-[calc(100%-2.5rem)] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden">
+          hidden; the fade at the right says there is more. The vertical padding keeps the focus ring from being clipped. `relative` keeps the
+          chips' hidden radios (sr-only, absolute) inside this row: without it they sit on the page and widen it. */}
+      <div className="relative -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1 [scrollbar-width:none] mask-r-from-[calc(100%-2.5rem)] sm:-mx-6 sm:scroll-px-6 sm:px-6 [&::-webkit-scrollbar]:hidden">
         <label className={chip}><input type="radio" name="kind" className="sr-only" checked={kind === ""} onChange={() => change(() => setKind(""))} />Todas</label>
         {kinds.map(item => <label key={item.id} className={chip}>
           <input type="radio" name="kind" className="sr-only" checked={kind === item.id} onChange={() => change(() => setKind(item.id))} />
@@ -81,7 +83,7 @@ export function DictionaryHome({ siteId, entries }: { siteId: string; entries: P
     buttons.current[next]?.focus();
   };
 
-  return <div className="mx-auto grid w-full max-w-6xl content-start gap-5 px-4 pt-4 pb-12 sm:px-6">
+  return <div className="mx-auto grid w-full max-w-6xl grid-cols-1 content-start gap-5 px-4 pt-4 pb-12 sm:px-6">
     <div role="tablist" aria-label="Qué querés hacer" className="flex gap-2">
       {tabs.map(({ id, label, icon: Icon }, n) => <button key={id} ref={element => { buttons.current[n] = element; }} type="button" role="tab" id={`tab-${id}`}
         aria-selected={tab === id} aria-controls={`panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} onKeyDown={event => onKey(event, n)}
