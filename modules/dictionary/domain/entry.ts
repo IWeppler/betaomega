@@ -61,8 +61,16 @@ const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true })
 export const byWord = <T extends EntryInput>(a: T, b: T) =>
   Number(isDraft(a)) - Number(isDraft(b)) || collator.compare(a.word, b.word) || collator.compare(a.meaning, b.meaning);
 
-/** `status`: "" every entry, "drafts" only the ones waiting for their word, "done" only the translated ones. */
-export type EntryFilter = { query?: string; kind?: WordKind | ""; status?: "" | "drafts" | "done" };
+/** `status`: "" every entry, "drafts" the ones waiting for their word, "requested" those of them asked for in the translator, "done" the translated. */
+export type EntryFilter = { query?: string; kind?: WordKind | ""; status?: "" | "drafts" | "requested" | "done" };
+
+/** The note a word asked for in the translator carries (domain/report.ts writes it). Kept here so the panel can tell those drafts apart. */
+export const requestedNote = "Pedida desde el traductor. Revisá el tipo.";
+/** A draft a visitor asked for from the translator. */
+export const isRequested = (entry: { word: string; note: string }) => isDraft(entry) && entry.note === requestedNote;
+
+const matchesStatus = (entry: EntryInput, status: EntryFilter["status"]) =>
+  !status || (status === "done" ? !isDraft(entry) : status === "drafts" ? isDraft(entry) : isRequested(entry));
 
 /**
  * The entries that match a search in either language, of one kind or of all. Exact matches go first, then the ones that start with the search,
@@ -70,7 +78,7 @@ export type EntryFilter = { query?: string; kind?: WordKind | ""; status?: "" | 
  */
 export function filterEntries<T extends EntryInput>(entries: T[], { query = "", kind = "", status = "" }: EntryFilter): T[] {
   const key = searchKey(query);
-  const ofKind = entries.filter(entry => (!kind || entry.kind === kind) && (!status || isDraft(entry) === (status === "drafts")));
+  const ofKind = entries.filter(entry => (!kind || entry.kind === kind) && matchesStatus(entry, status));
   if (!key) return [...ofKind].sort(byWord);
   const rank = (entry: T) => {
     const word = searchKey(entry.word);

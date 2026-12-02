@@ -1,10 +1,10 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmptyState, PageHeader, Paged, SearchBox, SideSheet, usePanel, useSite } from "@/platform/panel";
 import { deferChange, offerUndo } from "@/shared/ui/undo";
-import { entryName, filterEntries, isDraft, kindCounts, wordKindLabel, wordKinds, type Entry, type EntryFilter, type EntryInput, type WordKind } from "../domain/entry";
+import { entryName, filterEntries, isDraft, isRequested, kindCounts, wordKindLabel, wordKinds, type Entry, type EntryFilter, type EntryInput, type WordKind } from "../domain/entry";
 import { Button, fieldClass, Notice } from "./controls";
 import { EntryForm } from "./entry-form";
 import { useDictionary } from "./use-dictionary";
@@ -30,6 +30,11 @@ export function DictionaryScreen() {
   const rows = filterEntries(shown, { query, kind, status });
   const counts = kindCounts(shown);
   const drafts = shown.filter(isDraft).length;
+  const requested = shown.filter(isRequested).length;
+  // The phone notice of a requested word opens …/palabras#pedidas: the list starts on that filter.
+  useEffect(() => {
+    if (window.location.hash === "#pedidas") void Promise.resolve().then(() => setStatus("requested"));
+  }, []);
 
   const save = (entry: Entry | null) => async (input: EntryInput) => {
     if (!entry) {
@@ -68,13 +73,14 @@ export function DictionaryScreen() {
     {entries && (shown.length === 0
       ? <EmptyState title="Todavía no hay palabras" text="Cargá la primera con el botón Nueva palabra." />
       : <section className="grid gap-3" aria-label="Lista de palabras">
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_14rem] sm:items-center">
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_15rem_14rem] sm:items-center">
           <SearchBox value={query} onChange={setQuery} label="Buscar en yhwhnez o en español" />
           <label className="grid">
             <span className="sr-only">Estado</span>
             <select className={fieldClass} value={status} onChange={event => setStatus(event.target.value as typeof status)}>
               <option value="">Todas ({shown.length})</option>
               <option value="drafts">Por traducir ({drafts})</option>
+              <option value="requested">Pedidas en el traductor ({requested})</option>
               <option value="done">Traducidas ({shown.length - drafts})</option>
             </select>
           </label>
@@ -99,6 +105,7 @@ export function DictionaryScreen() {
                 <th scope="row" className={`${cell} pl-1 font-medium`}>
                   <button type="button" onClick={() => open(entry)} className="flex min-h-10 w-full items-center rounded-control px-2 text-left text-ink">
                     {entry.word ? <span className="truncate">{entry.word}</span> : <span className="truncate font-normal text-muted italic">Por traducir</span>}
+                    {isRequested(entry) && <span className="ml-2 shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-text">Pedida</span>}
                   </button>
                 </th>
                 <td className={`${cell} truncate text-ink`}>{entry.meaning}</td>

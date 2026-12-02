@@ -3,7 +3,7 @@
 import { BookA, Languages, Search, type LucideIcon } from "lucide-react";
 import { useDeferredValue, useRef, useState, type KeyboardEvent } from "react";
 import { filterEntries, kindCounts, wordKindLabel, wordKinds, type EntryInput, type WordKind } from "../domain/entry";
-import { Translator } from "./translator";
+import { glass, Translator } from "./translator";
 
 /** What the public page gets of each entry. */
 export type PublicEntry = EntryInput & { id: string };
@@ -15,7 +15,7 @@ const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
 ];
 
 const step = 60;
-const chip = "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-sunken has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
+const chip = "inline-flex min-h-10 shrink-0 cursor-pointer snap-start items-center gap-1.5 rounded-full whitespace-nowrap border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-sunken has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
 
 /** The dictionary tab: one big search in either language, the kinds as chips, and the words a batch at a time. */
 function Dictionary({ entries }: { entries: PublicEntry[] }) {
@@ -38,7 +38,9 @@ function Dictionary({ entries }: { entries: PublicEntry[] }) {
     </label>
     <fieldset className="m-0 border-0 p-0">
       <legend className="sr-only">Tipo de palabra</legend>
-      <div className="flex flex-wrap gap-2">
+      {/* One row that slides sideways instead of wrapping. It runs to the screen's edges on a phone (the same on both sides), its scrollbar
+          hidden; the fade at the right says there is more. The vertical padding keeps the focus ring from being clipped. */}
+      <div className="-mx-4 flex snap-x gap-2 overflow-x-auto overscroll-x-contain px-4 py-1 [scrollbar-width:none] mask-r-from-[calc(100%-2.5rem)] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden">
         <label className={chip}><input type="radio" name="kind" className="sr-only" checked={kind === ""} onChange={() => change(() => setKind(""))} />Todas</label>
         {kinds.map(item => <label key={item.id} className={chip}>
           <input type="radio" name="kind" className="sr-only" checked={kind === item.id} onChange={() => change(() => setKind(item.id))} />
@@ -46,9 +48,9 @@ function Dictionary({ entries }: { entries: PublicEntry[] }) {
         </label>)}
       </div>
     </fieldset>
-    <p className="m-0 px-1 text-sm text-muted" aria-live="polite">{rows.length === 1 ? "Una palabra" : `${rows.length} palabras`}</p>
+    <p className={`m-0 text-sm text-ink ${glass}`} aria-live="polite">{rows.length === 1 ? "Una palabra" : `${rows.length} palabras`}</p>
     {rows.length === 0
-      ? <p className="m-0 px-1 text-ink">No encontramos esa palabra. Probá con otra o con otro tipo.</p>
+      ? <p className={`m-0 text-ink ${glass}`}>No encontramos esa palabra. Probá con otra o con otro tipo.</p>
       : <ul className="m-0 list-none divide-y divide-line overflow-hidden rounded-card border border-line bg-surface p-0 shadow-sm">
         {rows.slice(0, limit).map(entry => <li key={entry.id} className="grid gap-1 px-5 py-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-baseline sm:gap-6">
           <strong lang="und" className="text-lg font-semibold text-accent-text">{entry.word}</strong>
@@ -83,7 +85,7 @@ export function DictionaryHome({ siteId, entries }: { siteId: string; entries: P
     <div role="tablist" aria-label="Qué querés hacer" className="flex gap-2">
       {tabs.map(({ id, label, icon: Icon }, n) => <button key={id} ref={element => { buttons.current[n] = element; }} type="button" role="tab" id={`tab-${id}`}
         aria-selected={tab === id} aria-controls={`panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} onKeyDown={event => onKey(event, n)}
-        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line-strong px-4 font-medium text-ink transition-colors duration-150 hover:bg-sunken aria-selected:border-accent aria-selected:bg-accent-soft aria-selected:text-accent-text">
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/60 bg-surface/70 px-4 font-medium text-ink shadow-sm backdrop-blur-md transition-[background-color,border-color,transform] duration-150 hover:bg-surface/90 active:scale-[0.98] motion-reduce:active:scale-100 aria-selected:border-accent aria-selected:bg-accent-soft aria-selected:text-accent-text">
         <Icon size={18} aria-hidden="true" />{label}
       </button>)}
     </div>

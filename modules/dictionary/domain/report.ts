@@ -1,6 +1,6 @@
 // Words a visitor asks for from the translator (Spanish to yhwhnez): each one the dictionary lacks becomes a draft «Por traducir» in the panel.
 // Pure: the API, the translator and the tests share it.
-import type { EntryInput, WordKind } from "./entry.ts";
+import { requestedNote, type EntryInput, type WordKind } from "./entry.ts";
 import { meaningKeys, normalizePhrase } from "./translate.ts";
 
 /** At most this many words in one request: what a translated text usually lacks, far from a list someone pastes. */
@@ -8,7 +8,7 @@ export const maxReportWords = 10;
 /** New requested words per site in an hour. A wall for a script that sends random words; real visitors stay far below it. */
 export const maxReportsPerHour = 200;
 /** The note a requested draft carries, so the panel tells it apart (and the hourly limit counts it). */
-export const reportNote = "Pedida desde el traductor. Revisá el tipo.";
+export const reportNote = requestedNote;
 
 /** One Spanish word: letters (accents and ñ included), with an inner apostrophe or hyphen at most. No digits, spaces or symbols. */
 const oneWord = /^\p{L}+(?:['-]\p{L}+)?$/u;

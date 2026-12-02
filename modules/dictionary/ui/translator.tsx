@@ -11,6 +11,9 @@ const languages: Record<Direction, { from: string; to: string }> = {
   "yh-es": { from: "Yhwhnez", to: "Español" },
 };
 
+/** Frosted glass under text that sits on the site's picture, so it reads over any part of it. */
+export const glass = "w-fit max-w-full rounded-2xl border border-white/60 bg-surface/70 px-3 py-1.5 shadow-sm backdrop-blur-md";
+
 const iconButton = "grid size-11 place-items-center rounded-full text-muted transition-colors duration-150 hover:bg-ink/6 hover:text-ink disabled:opacity-40";
 
 /** What a found word says on hover and to screen readers: the other words with that meaning, or that it was found without its plural. */
@@ -59,13 +62,13 @@ function ReportMissing({ siteId, words, sent, onSent }: { siteId: string; words:
       setMessage((failure as Error).message);
     } finally { setBusy(false); }
   };
-  if (!pending.length) return message ? <p className="m-0 px-1 text-sm text-ink" role="status">{message}</p> : null;
-  return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
+  if (!pending.length) return message ? <p className={`m-0 text-sm text-ink ${glass}`} role="status">{message}</p> : null;
+  return <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
     <button type="button" onClick={() => void send()} disabled={busy}
       className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-sunken disabled:opacity-60">
       <Send size={16} aria-hidden="true" />{busy ? "Enviando…" : pending.length === 1 ? "Avisanos que falta" : "Avisanos que faltan"}
     </button>
-    <span className="text-sm text-muted" role="status">{message || "Las sumamos al diccionario para traducirlas."}</span>
+    <span className={`text-sm text-ink ${glass}`} role="status">{message || "Las sumamos al diccionario para traducirlas."}</span>
   </div>;
 }
 
@@ -132,12 +135,12 @@ export function Translator({ siteId, entries }: { siteId: string; entries: Entry
         </div>
       </div>
     </div>
-    {missing.length > 0 && <p className="m-0 px-1 text-sm text-muted">
+    {missing.length > 0 && <p className={`m-0 text-sm text-ink ${glass}`}>
       {missing.length === 1 ? "No está en el diccionario" : "No están en el diccionario"}: {missing.join(", ")}.
     </p>}
     {/* Only from Spanish: a missing Spanish word is one to translate; a missing yhwhnez word has no meaning to ask for. */}
     {direction === "es-yh" && missing.length > 0 && <ReportMissing siteId={siteId} words={missing} sent={sent}
       onSent={words => setSent(current => new Set([...current, ...words]))} />}
-    <p className="m-0 px-1 text-sm text-muted">Traduce palabra por palabra, sin tener en cuenta la gramática.</p>
+    <p className={`m-0 text-sm text-ink ${glass}`}>Traduce palabra por palabra, sin tener en cuenta la gramática.</p>
   </section>;
 }

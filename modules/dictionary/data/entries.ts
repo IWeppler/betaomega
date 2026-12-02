@@ -106,25 +106,25 @@ export async function importEntries(siteId: string, created: EntryInput[], chang
 export class ReportLimitError extends Error {}
 
 /**
- * Adds the words a visitor asked for from the translator as drafts «Por traducir», leaving out the ones any entry already means. Answers how
- * many were added. A word somebody else asked for at the same moment (the unique index refuses it) is simply already there.
+ * Adds the words a visitor asked for from the translator as drafts «Por traducir», leaving out the ones any entry already means. Answers the
+ * words added. A word somebody else asked for at the same moment (the unique index refuses it) is simply already there.
  */
-export async function addReportedWords(siteId: string, words: string[]): Promise<number> {
+export async function addReportedWords(siteId: string, words: string[]): Promise<string[]> {
   const drafts = reportDrafts(words, await readEntries(siteId));
-  if (!drafts.length) return 0;
+  if (!drafts.length) return [];
   const since = new Date(Date.now() - 3600_000).toISOString();
   const recent = await entries(siteId)(`note=eq.${encodeURIComponent(reportNote)}&created_at=gte.${encodeURIComponent(since)}&select=id&limit=${maxReportsPerHour}`);
   if (recent.length + drafts.length > maxReportsPerHour) throw new ReportLimitError("Recibimos muchos pedidos en la última hora. Probá de nuevo más tarde.");
   const rows = (list: EntryInput[]) => JSON.stringify(list.map(input => ({ id: crypto.randomUUID(), ...input })));
   try {
     await entries(siteId)("select=id", { method: "POST", body: rows(drafts) });
-    return drafts.length;
+    return drafts.map(draft => draft.meaning);
   } catch (error) {
     if (!(error instanceof SupabaseError && error.message.includes("23505"))) throw error;
   }
-  let added = 0;
+  const added: string[] = [];
   for (const draft of drafts) {
-    try { await entries(siteId)("select=id", { method: "POST", body: rows([draft]) }); added += 1; } catch (error) {
+    try { await entries(siteId)("select=id", { method: "POST", body: rows([draft]) }); added.push(draft.meaning); } catch (error) {
       if (!(error instanceof SupabaseError && error.message.includes("23505"))) throw error;
     }
   }

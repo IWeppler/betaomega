@@ -147,3 +147,12 @@ test("un comentario nuevo en una voz sagrada avisa y abre la sección de comenta
   assert.equal(notice.path, "/yakuchil/opiniones");
   assert.equal(notice.tag, "voces.comment_new:yakuchil");
 });
+
+test("una palabra pedida en el traductor avisa cuáles y abre Palabras en el filtro de pedidas", () => {
+  const one = buildNotice({ siteId: "iqusion", siteName: "Iqusion", event: "diccionario.word_requested", words: ["perro"] });
+  assert.equal(one.body, "Pidieron traducir: «perro». Están en Palabras, «Pedidas en el traductor».");
+  assert.equal(one.path, "/iqusion/palabras#pedidas");
+  assert.equal(one.tag, "diccionario.word_requested:iqusion");
+  const many = buildNotice({ siteId: "iqusion", siteName: "Iqusion", event: "diccionario.word_requested", words: ["perro", "gato"] });
+  assert.match(many.body, /^Pidieron traducir 2 palabras: «perro», «gato»\./);
+});

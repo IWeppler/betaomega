@@ -5,7 +5,7 @@ import { formatCents, type Cents } from "../money/index.ts";
 // both a module (the sauna) and the existing code (recipes) raise notices, and neither may import a module.
 // Imports are relative with their extension, like platform/money: the tests run it under plain Node.
 
-export const noticeEvents = ["sauna.booking_new", "sauna.transfer_chosen", "sauna.payment_confirmed", "sauna.payment_problem", "recetas.comment_new", "voces.comment_new", "panel.test"] as const;
+export const noticeEvents = ["sauna.booking_new", "sauna.transfer_chosen", "sauna.payment_confirmed", "sauna.payment_problem", "recetas.comment_new", "voces.comment_new", "diccionario.word_requested", "panel.test"] as const;
 export type NoticeEvent = (typeof noticeEvents)[number];
 
 type Site = { siteId: string; siteName: string };
@@ -18,6 +18,8 @@ export type NoticeInput = Site & (
   | { event: "sauna.payment_problem"; customerName: string; outcome: "no_seat" | "amount_mismatch" | "unapplied" }
   | { event: "recetas.comment_new"; recipeTitle: string }
   | { event: "voces.comment_new"; voiceName: string }
+  /** Words a visitor did not find in the translator and asked for: they wait in the panel as drafts. */
+  | { event: "diccionario.word_requested"; words: string[] }
   /** The panel's "Probar" button: reaches every destination, whatever sites it chose. */
   | { event: "panel.test"; destinationLabel: string }
 );
@@ -98,6 +100,14 @@ export function buildNotice(input: NoticeInput): Notice {
       path = page("opiniones");
       tag = `${input.event}:${input.siteId}`;
       break;
+    case "diccionario.word_requested": {
+      const words = input.words.map(word => `«${clip(word, 40)}»`);
+      body = `${words.length === 1 ? "Pidieron traducir" : `Pidieron traducir ${words.length} palabras`}: ${words.join(", ")}. Están en Palabras, «Pedidas en el traductor».`;
+      // The panel opens the list on that filter.
+      path = `${page("palabras")}#pedidas`;
+      tag = `${input.event}:${input.siteId}`;
+      break;
+    }
     case "panel.test":
       body = `Prueba${input.destinationLabel ? ` desde ${clip(input.destinationLabel, 60)}` : ""}: los avisos llegan bien.`;
       path = page("avisos");

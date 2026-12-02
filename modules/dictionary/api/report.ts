@@ -1,4 +1,5 @@
 import { sameOrigin } from "@/platform/auth/server";
+import { notify } from "@/platform/notifications/server";
 import { MissingTableError } from "@/platform/db";
 import { getSite } from "@/platform/sites/server";
 import { cleanReport } from "../domain/report";
@@ -24,7 +25,10 @@ export async function postReport(request: Request, context: SiteContext) {
     try { words = cleanReport(JSON.parse(text)); } catch (error) {
       return fail(400, error instanceof SyntaxError ? "Datos inválidos." : (error as Error).message);
     }
-    return Response.json({ added: await addReportedWords(site.id, words) }, { headers: noStore });
+    const added = await addReportedWords(site.id, words);
+    // After the answer, never failing it: the panel's phones learn which words were asked for.
+    if (added.length) notify({ siteId: site.id, event: "diccionario.word_requested", words: added });
+    return Response.json({ added: added.length }, { headers: noStore });
   } catch (error) {
     if (error instanceof ReportLimitError) return fail(429, error.message);
     if (error instanceof MissingTableError) return fail(503, "El diccionario no está disponible.");

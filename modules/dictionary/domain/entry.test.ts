@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { byWord, cleanEntries, cleanEntryInput, DictionaryValidationError, entryName, filterEntries, isDraft, kindCounts, searchKey, wordKindIds, type EntryInput } from "./entry.ts";
+import { byWord, cleanEntries, cleanEntryInput, DictionaryValidationError, entryName, filterEntries, isDraft, isRequested, kindCounts, requestedNote, searchKey, wordKindIds, type EntryInput } from "./entry.ts";
 
 const entry = (word: string, meaning: string, kind: EntryInput["kind"] = "sustantivo"): EntryInput => ({ word, meaning, kind, note: "" });
 
@@ -59,4 +59,15 @@ test("sin palabra en yhwhnez es un borrador: va al final de la lista y se filtra
   assert.deepEqual(filterEntries(all, { status: "drafts" }).map(e => e.meaning), ["luna"]);
   assert.deepEqual(filterEntries(all, { status: "done" }).map(e => e.meaning), ["agua", "sol"]);
   assert.deepEqual(filterEntries(all, { query: "lun" }).map(e => e.meaning), ["luna"]);
+});
+
+test("las pedidas en el traductor son borradores con su nota, y tienen su filtro", () => {
+  const asked = { ...entry("", "perro"), note: requestedNote };
+  const loaded = entry("", "gato");
+  const done = { ...entry("iqusa", "agua"), note: requestedNote };
+  assert.ok(isRequested(asked));
+  assert.ok(!isRequested(loaded));
+  assert.ok(!isRequested(done));
+  assert.deepEqual(filterEntries([asked, loaded, done], { status: "requested" }).map(item => item.meaning), ["perro"]);
+  assert.equal(filterEntries([asked, loaded, done], { status: "drafts" }).length, 2);
 });
