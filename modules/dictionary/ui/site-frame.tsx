@@ -14,8 +14,9 @@ export function SiteFrame({ siteName, icon, children }: { siteName: string; icon
       </div>
     </header>
     <main className="flex grow flex-col">{children}</main>
-    <footer>
-      <p className="mx-auto m-0 max-w-6xl px-4 py-6 text-sm text-muted sm:px-6">© {new Date().getFullYear()} {siteName} · El lenguaje del Cielo</p>
+    {/* Frosted like the notes above it, so the line reads over the site's picture. */}
+    <footer className="border-t border-white/60 bg-surface/70 backdrop-blur-md">
+      <p className="mx-auto m-0 max-w-6xl px-4 py-5 text-sm text-ink sm:px-6">© {new Date().getFullYear()} {siteName} · El lenguaje del Cielo</p>
     </footer>
   </>;
 }

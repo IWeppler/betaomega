@@ -41,18 +41,18 @@ test("el plan separa lo nuevo, lo que cambia, lo que ya está y lo que tiene err
     "agua;IQUSA;sustantivo;",          // already there: an empty note does not erase the stored one
     "caminar;helun;verbo;Ir a pie.",    // same pair with a new note: changes
     "sol;mor;sust.;",                   // new
-    "luna;;sustantivo;",                // no word
+    "luna;;sustantivo;",                // no word: a draft
     "fuego;ignis;cosa;",                // unknown kind
     "Sol;MOR;s;",                       // repeats line 4
     "noche;nox;;",                      // new without kind: error
   ].join("\n");
   const plan = planImport(text, stored);
   assert.equal(plan.header, true);
-  assert.deepEqual(plan.rows.map(r => [r.line, r.status]), [[2, "same"], [3, "change"], [4, "new"], [5, "error"], [6, "error"], [7, "error"], [8, "error"]]);
-  assert.deepEqual(planCounts(plan), { new: 1, change: 1, same: 1, error: 4 });
+  assert.deepEqual(plan.rows.map(r => [r.line, r.status]), [[2, "same"], [3, "change"], [4, "new"], [5, "new"], [6, "error"], [7, "error"], [8, "error"]]);
+  assert.deepEqual(planCounts(plan), { new: 2, change: 1, same: 1, error: 3 });
   const errors = plan.rows.filter(r => r.status === "error").map(r => r.status === "error" && r.message);
-  assert.deepEqual(errors, ["Falta la palabra en yhwhnez.", "No conocemos el tipo «cosa».", "Repite la palabra y el significado de la fila 4.", "Elegí el tipo de palabra."]);
-  assert.deepEqual(rowsToSend(plan), [{ word: "helun", meaning: "caminar", kind: "verbo", note: "Ir a pie." }, { word: "mor", meaning: "sol", kind: "sustantivo", note: "" }]);
+  assert.deepEqual(errors, ["No conocemos el tipo «cosa».", "Repite la palabra y el significado de la fila 4.", "Elegí el tipo de palabra."]);
+  assert.deepEqual(rowsToSend(plan), [{ word: "helun", meaning: "caminar", kind: "verbo", note: "Ir a pie." }, { word: "mor", meaning: "sol", kind: "sustantivo", note: "" }, { word: "", meaning: "luna", kind: "sustantivo", note: "" }]);
 });
 
 test("sin encabezado, las columnas van en el orden palabra, significado, tipo, nota; sin tipo, una existente conserva el suyo", () => {
@@ -74,4 +74,15 @@ test("más filas que el máximo se avisan y se cortan", () => {
   const plan = planImport(text, []);
   assert.equal(plan.tooMany, true);
   assert.equal(plan.rows.length, maxImportRows);
+});
+
+test("una fila con palabra completa el borrador de ese significado; una segunda palabra para él entra aparte", () => {
+  const draft: Entry = { id: "2b4b2b7e-1d9a-4c3e-9a51-6c2f0e4d8a11", word: "", meaning: "luna", kind: "sustantivo", note: "", revision: 1 };
+  const plan = planImport("palabra;significado;tipo\nselen;Luna;\nmenna;luna;sustantivo\n;luna;sustantivo", [...stored, draft]);
+  const [fill, second, again] = plan.rows;
+  assert.equal(fill.status, "change");
+  assert.equal(fill.status === "change" && fill.existing.id, draft.id);
+  assert.equal(fill.status === "change" && fill.input.kind, "sustantivo", "sin tipo, conserva el del borrador");
+  assert.equal(second.status, "new");
+  assert.equal(again.status, "same", "el borrador sin palabra ya está");
 });

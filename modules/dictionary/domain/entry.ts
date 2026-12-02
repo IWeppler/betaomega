@@ -20,7 +20,7 @@ export const wordKindIds = wordKinds.map(kind => kind.id) as WordKind[];
 export const isWordKind = (value: unknown): value is WordKind => typeof value === "string" && (wordKindIds as string[]).includes(value);
 export const wordKindLabel = (kind: WordKind) => wordKinds.find(item => item.id === kind)!.label;
 
-/** What a person writes for one entry. */
+/** What a person writes for one entry. An empty `word` is a draft: the meaning waits for its word in yhwhnez (see isDraft). */
 export type EntryInput = { word: string; meaning: string; kind: WordKind; note: string };
 /** A stored entry. `revision` grows with each save, so two people editing the same word never overwrite each other unknowingly. */
 export type Entry = EntryInput & { id: string; revision: number };
@@ -37,7 +37,6 @@ export function cleanEntryInput(value: unknown): EntryInput {
   const word = oneLine(raw.word);
   const meaning = oneLine(raw.meaning);
   const note = (typeof raw.note === "string" ? raw.note : "").trim();
-  if (!word) throw new DictionaryValidationError("Falta la palabra en yhwhnez.");
   if (!meaning) throw new DictionaryValidationError("Falta el significado en español.");
   if (!isWordKind(raw.kind)) throw new DictionaryValidationError("Elegí el tipo de palabra.");
   if (word.length > entryLimits.word) throw new DictionaryValidationError(`La palabra puede tener hasta ${entryLimits.word} letras.`);
@@ -46,6 +45,11 @@ export function cleanEntryInput(value: unknown): EntryInput {
   return { word, meaning, kind: raw.kind, note };
 }
 
+/** A meaning in Spanish still waiting for its word in yhwhnez: listed in the panel as «Por traducir», left out of the public site. */
+export const isDraft = (entry: { word: string }) => !entry.word.trim();
+/** How an entry is named in notices and titles: its word, or its meaning while it is a draft. */
+export const entryName = (entry: { word: string; meaning: string }) => entry.word || entry.meaning;
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isEntryId = (value: unknown): value is string => typeof value === "string" && uuid.test(value);
 
@@ -53,18 +57,28 @@ export const isEntryId = (value: unknown): value is string => typeof value === "
 export const searchKey = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
 const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true });
-/** Alphabetical by the word in yhwhnez, then by meaning. */
-export const byWord = <T extends EntryInput>(a: T, b: T) => collator.compare(a.word, b.word) || collator.compare(a.meaning, b.meaning);
+/** Alphabetical by the word in yhwhnez, then by meaning. Drafts go after every word, by their meaning. */
+export const byWord = <T extends EntryInput>(a: T, b: T) =>
+  Number(isDraft(a)) - Number(isDraft(b)) || collator.compare(a.word, b.word) || collator.compare(a.meaning, b.meaning);
 
-export type EntryFilter = { query?: string; kind?: WordKind | "" };
+/** `status`: "" every entry, "drafts" the ones waiting for their word, "requested" those of them asked for in the translator, "done" the translated. */
+export type EntryFilter = { query?: string; kind?: WordKind | ""; status?: "" | "drafts" | "requested" | "done" };
+
+/** The note a word asked for in the translator carries (domain/report.ts writes it). Kept here so the panel can tell those drafts apart. */
+export const requestedNote = "Pedida desde el traductor. Revisá el tipo.";
+/** A draft a visitor asked for from the translator. */
+export const isRequested = (entry: { word: string; note: string }) => isDraft(entry) && entry.note === requestedNote;
+
+const matchesStatus = (entry: EntryInput, status: EntryFilter["status"]) =>
+  !status || (status === "done" ? !isDraft(entry) : status === "drafts" ? isDraft(entry) : isRequested(entry));
 
 /**
  * The entries that match a search in either language, of one kind or of all. Exact matches go first, then the ones that start with the search,
  * then the rest; alphabetical within each group. Without a search, the whole list in alphabetical order.
  */
-export function filterEntries<T extends EntryInput>(entries: T[], { query = "", kind = "" }: EntryFilter): T[] {
+export function filterEntries<T extends EntryInput>(entries: T[], { query = "", kind = "", status = "" }: EntryFilter): T[] {
   const key = searchKey(query);
-  const ofKind = kind ? entries.filter(entry => entry.kind === kind) : entries;
+  const ofKind = entries.filter(entry => (!kind || entry.kind === kind) && matchesStatus(entry, status));
   if (!key) return [...ofKind].sort(byWord);
   const rank = (entry: T) => {
     const word = searchKey(entry.word);

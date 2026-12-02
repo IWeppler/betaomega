@@ -159,6 +159,9 @@ update public.recipes r
 update public.recipes set moments = '{cualquier-momento}', revision = revision + 1
  where 'cualquier-momento' = any(moments) and cardinality(moments) > 1;
 
+-- What a recipe is fit for or free of, as letters (recipeDiets in lib/recipes.ts): 'W' sin alcohol, 'Z' sin azúcar…
+alter table public.recipes add column if not exists diets text[] not null default '{}';
+
 -- Reader comments on recipes (no ratings). They arrive as 'pending'; the panel approves or hides them and only 'approved' ones show on the site.
 -- ip_hash is a keyed hash of the visitor's address (never the address itself), used to limit how many a person can send per hour.
 create table if not exists public.recipe_comments (
@@ -2689,7 +2692,7 @@ on conflict (domain) do nothing;
 create table if not exists public.dictionary_entries (
   id uuid primary key default gen_random_uuid(),
   site_id text not null references public.sites (id),
-  word text not null check (char_length(word) between 1 and 120),
+  word text not null check (char_length(word) between 0 and 120),
   meaning text not null check (char_length(meaning) between 1 and 300),
   kind text not null check (kind in ('sustantivo', 'verbo', 'adjetivo', 'adverbio', 'pronombre', 'preposicion', 'conjuncion', 'articulo', 'interjeccion', 'numero', 'frase')),
   note text not null default '' check (char_length(note) <= 1000),
@@ -2703,6 +2706,10 @@ revoke all on public.dictionary_entries from anon, authenticated;
 -- The same word with the same meaning only once per site, whatever the case. The same word with two meanings is two entries.
 create unique index if not exists dictionary_entries_unique on public.dictionary_entries (site_id, lower(word), lower(meaning));
 create index if not exists dictionary_entries_site_kind on public.dictionary_entries (site_id, kind);
+-- Drafts: a meaning in Spanish still waiting for its word in yhwhnez is stored with an empty word. The panel lists them as «Por traducir» and
+-- the public site leaves them out. Tables created before allowed no empty word: their check is replaced (Postgres named it after the column).
+alter table public.dictionary_entries drop constraint if exists dictionary_entries_word_check;
+alter table public.dictionary_entries add constraint dictionary_entries_word_check check (char_length(word) between 0 and 120);
 -- Fin del diccionario.
 
 -- Whether the apps page of the panel's host (app/central) lists the site, apart from whether it is active: Ñekurel and Purificación stay
@@ -2727,3 +2734,5 @@ update public.sites set options = jsonb_build_object(
   ) || options
   where id = 'iqusion';
 update public.sites set panel_icon = '/icons/iqusion-icon-64.png' where id = 'iqusion' and panel_icon is null;
+-- The owner's look of 2026-12-02: accent #25769B (5:1 with white text) and public/iqusion-fondo.jpeg behind every page, with parallax.
+update public.sites set options = options || '{"accent": "#25769B", "backdrop": "/iqusion-fondo.jpeg"}'::jsonb where id = 'iqusion';

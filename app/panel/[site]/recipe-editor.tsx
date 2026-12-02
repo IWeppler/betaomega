@@ -20,16 +20,19 @@ import {
   maxSummary,
   canonicalLabel,
   normalizeCategories,
+  normalizeDiets,
   normalizeMoments,
   parseIngredientLines,
   parseStepLines,
   recipeCategories,
   recipeCuisines,
+  recipeDiets,
   recipeDifficulties,
   recipeMoments,
   slugify,
   type Ingredient,
   type Recipe,
+  type RecipeDiet,
   type RecipeDifficulty,
   type RecipeInput,
   type RecipeMoment,
@@ -232,6 +235,9 @@ export function RecipeEditor({
   );
   const siteCuisines = recipeCuisines(recipes ?? []);
   const [cuisine, setCuisine] = useState(recipe.cuisine ?? "");
+  const [diets, setDiets] = useState<RecipeDiet[]>(recipe.diets ?? []);
+  const toggleDiet = (id: RecipeDiet) =>
+    setDiets(diets.includes(id) ? diets.filter((d) => d !== id) : normalizeDiets([...diets, id]));
   // "Cualquier momento" goes alone: choosing it clears the others, and choosing another clears it.
   const toggleMoment = (id: RecipeMoment) =>
     setMoments(
@@ -295,6 +301,7 @@ export function RecipeEditor({
       categories: normalizeCategories(categories, siteCategories),
       moments,
       difficulty,
+      diets,
       // Same nation typed differently ("italia", "Itália") is stored as the one already in use.
       cuisine: canonicalLabel(text("cuisine"), siteCuisines),
       servings: text("servings"),
@@ -341,6 +348,7 @@ export function RecipeEditor({
           moments,
           difficulty,
           cuisine,
+          diets,
         ])}
       >
         <label className="field">
@@ -490,6 +498,29 @@ export function RecipeEditor({
             </div>
           </fieldset>
         </div>
+        <fieldset className="field recipe-choice">
+          <legend>
+            Aptitudes{" "}
+            <span className="panel-muted">
+              Opcional. Cada una se ve como una letra arriba de la tarjeta.
+            </span>
+          </legend>
+          <div className="choice-chips" role="group" aria-label="Aptitudes">
+            {recipeDiets.map((d) => (
+              <button
+                type="button"
+                key={d.id}
+                aria-pressed={diets.includes(d.id)}
+                onClick={() => toggleDiet(d.id)}
+              >
+                <span className="font-bold" aria-hidden="true">
+                  {d.id}
+                </span>
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <div className="form-grid recipe-times">
           <Field
             label="Porciones"

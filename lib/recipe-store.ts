@@ -1,4 +1,4 @@
-import { normalizeCategories, type Recipe, type RecipeInput } from "./recipes";
+import { normalizeCategories, normalizeDiets, type Recipe, type RecipeInput } from "./recipes";
 import { recordedViews } from "./metric-store";
 import { SupabaseError } from "./supabase";
 import { MissingTableError, siteTable } from "./site-table";
@@ -19,21 +19,25 @@ type Row = {
   moments?: Recipe["moments"];
   cuisine?: string | null;
   difficulty?: Recipe["difficulty"] | null;
+  /** Missing until schema.sql is run again: the diet letters. */
+  diets?: string[];
 };
 const taxonomyColumns = ["moments", "cuisine", "difficulty"];
 /** Which optional columns a write sends. Each one is left out only while it is missing and the recipe has nothing to store in it. */
-type Columns = { images: boolean; taxonomy: boolean };
+type Columns = { images: boolean; taxonomy: boolean; diets: boolean };
 const fromRow = (row: Row): Recipe => ({
   id: row.id, siteId: row.site_id, slug: row.slug, title: row.title, summary: row.summary, image: row.image ?? undefined, categories: normalizeCategories(row.categories),
   servings: row.servings, prepMinutes: row.prep_minutes ?? undefined, cookMinutes: row.cook_minutes ?? undefined, ingredients: row.ingredients,
   steps: row.steps, notes: row.notes, published: row.published, revision: row.revision, updatedAt: row.updated_at,
   publishedAt: row.published_at ?? undefined, views: row.views, images: row.images ?? [],
   moments: row.moments ?? [], cuisine: row.cuisine ?? "", difficulty: row.difficulty ?? undefined,
+  diets: normalizeDiets(row.diets ?? []),
 });
 // Optional columns only travel when they can matter (see saveRecipe) and `published_at` only when a date was chosen, so saving keeps working before schema.sql is run again.
 const toRow = (siteId: string, recipe: RecipeInput, columns: Columns) => ({
   ...(columns.images ? { images: recipe.images } : {}),
   ...(columns.taxonomy ? { moments: recipe.moments, cuisine: recipe.cuisine, difficulty: recipe.difficulty ?? null } : {}),
+  ...(columns.diets ? { diets: recipe.diets } : {}),
   ...(recipe.scheduledAt ? { published_at: recipe.scheduledAt } : {}),
   site_id: siteId, slug: recipe.slug, title: recipe.title, summary: recipe.summary, image: recipe.image ?? null, categories: recipe.categories,
   servings: recipe.servings, prep_minutes: recipe.prepMinutes ?? null, cook_minutes: recipe.cookMinutes ?? null, ingredients: recipe.ingredients,
@@ -109,15 +113,17 @@ export async function saveRecipe(siteId: string, recipe: RecipeInput) {
   const missing = (error: unknown, ...columns: string[]) => error instanceof SupabaseError && columns.some(column => error.message.includes(column));
   const hasTaxonomy = Boolean(recipe.moments.length || recipe.cuisine || recipe.difficulty);
   // Before schema.sql is run again some columns do not exist: that is fine while the recipe has nothing to store in them.
-  const columns: Columns = { images: true, taxonomy: true };
+  const columns: Columns = { images: true, taxonomy: true, diets: true };
   for (;;) {
     try {
       return await write(siteId, recipe, columns);
     } catch (error) {
       if (columns.images && !recipe.images.length && missing(error, "images")) { columns.images = false; continue; }
       if (columns.taxonomy && !hasTaxonomy && missing(error, ...taxonomyColumns)) { columns.taxonomy = false; continue; }
+      if (columns.diets && !recipe.diets.length && missing(error, "diets")) { columns.diets = false; continue; }
       if (recipe.scheduledAt && missing(error, "published_at")) throw new SupabaseError("Para programar la publicación hay que correr supabase/schema.sql en el SQL Editor.");
       if (recipe.images.length && missing(error, "images")) throw new SupabaseError("Para guardar fotos adicionales hay que correr supabase/schema.sql en el SQL Editor.");
+      if (recipe.diets.length && missing(error, "diets")) throw new SupabaseError("Para guardar las aptitudes (letras) hay que correr supabase/schema.sql en el SQL Editor.");
       if (hasTaxonomy && missing(error, ...taxonomyColumns)) throw new SupabaseError("Para guardar el momento, la nación o la complejidad hay que correr supabase/schema.sql en el SQL Editor.");
       throw error;
     }

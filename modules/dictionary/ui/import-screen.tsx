@@ -55,12 +55,13 @@ function PreviewRow({ row }: { row: PlanRow }) {
     <td className={`${cell} ${info.tone}`}>{row.message}</td>
   </tr>;
   const changes = row.status === "change" ? [
+    row.existing.word.toLowerCase() !== row.input.word.toLowerCase() && (row.existing.word ? `palabra: ${row.existing.word} → ${row.input.word}` : "completa un borrador"),
     row.existing.kind !== row.input.kind && `tipo: ${wordKindLabel(row.existing.kind)} → ${wordKindLabel(row.input.kind)}`,
     row.existing.note !== row.input.note && "nota nueva",
   ].filter(Boolean).join(", ") : "";
   return <tr className="border-line not-first:border-t">
     <td className={`${cell} text-muted tabular-nums`}>{row.line}</td>
-    <td className={`${cell} truncate font-medium text-ink`}>{row.input.word}</td>
+    <td className={`${cell} truncate font-medium text-ink`}>{row.input.word || <span className="font-normal text-muted italic">Por traducir</span>}</td>
     <td className={`${cell} truncate text-ink`}>{row.input.meaning}</td>
     <td className={`${cell} truncate text-muted`}>{wordKindLabel(row.input.kind)}</td>
     <td className={`${cell} ${info.tone}`}>{info.label}{changes && <span className="text-muted"> ({changes})</span>}</td>
@@ -141,7 +142,7 @@ export function ImportScreen() {
       <section className="grid gap-3 rounded-card border border-line bg-surface p-4" aria-labelledby="import-how">
         <h2 id="import-how" className="m-0 text-lg font-semibold text-ink">Cómo armar el archivo</h2>
         <p className="m-0 text-ink">Una palabra por fila, con estas columnas: <strong>palabra</strong> (en yhwhnez), <strong>significado</strong> (en español), <strong>tipo</strong> y <strong>nota</strong> (opcional). Si la primera fila dice los nombres de las columnas, pueden ir en cualquier orden; si no, van en ese orden.</p>
-        <p className="m-0 text-sm text-muted">Tipos: {wordKinds.map(kind => kind.label.toLowerCase()).join(", ")}. También sirven abreviaturas como «sust.», «v.» o «adj.». Si una palabra ya está con el mismo significado, se actualizan su tipo y su nota; una nota vacía no borra la que había.</p>
+        <p className="m-0 text-sm text-muted">Tipos: {wordKinds.map(kind => kind.label.toLowerCase()).join(", ")}. También sirven abreviaturas como «sust.», «v.» o «adj.». Si una palabra ya está con el mismo significado, se actualizan su tipo y su nota; una nota vacía no borra la que había. Una fila sin palabra queda como borrador «Por traducir»; una fila con palabra completa el borrador que tiene ese significado.</p>
         <div><Button onClick={download}><Download size={18} aria-hidden="true" />Descargar plantilla</Button></div>
       </section>
       <section className="grid gap-3" aria-label="Archivo o filas">

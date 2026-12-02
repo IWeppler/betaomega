@@ -1019,6 +1019,82 @@ html:has(.r-sheet[open]) {
     transition: none;
   }
 }
+/* Diet letters ("W", "Z") on top of a card; their meaning is in the legend under the catalog and on the recipe page.
+   Exception to "no CSS in the legacy files": the recipe site does not load Tailwind until E3c. */
+.r-diets {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.r-diets li,
+.r-diet-list span,
+.r-diet-legend dt {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--r-ink);
+  font-family: var(--r-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+}
+.r-diets li {
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.r-diet-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.r-diet-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--r-line);
+  border-radius: 999px;
+  background: var(--r-surface);
+  font-size: 15px;
+  font-weight: 700;
+}
+.r-diet-list span,
+.r-diet-legend dt {
+  background: var(--r-yellow-soft);
+}
+.r-diet-legend {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--r-line);
+}
+.r-diet-legend h2 {
+  margin-bottom: 16px;
+  font-family: var(--r-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+.r-diet-legend dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px 24px;
+}
+.r-diet-legend div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.r-diet-legend dd {
+  color: var(--r-muted);
+}
 .r-card-body {
   position: absolute;
   inset: auto 0 0 0;

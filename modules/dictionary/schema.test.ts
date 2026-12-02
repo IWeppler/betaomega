@@ -24,11 +24,16 @@ test("la tabla del diccionario es de un sitio y solo entra el servidor", () => {
 test("la base acepta los mismos tipos de palabra y los mismos largos que el dominio", () => {
   const body = tables[0].body;
   assert.ok(body.includes(`kind in (${wordKindIds.map(kind => `'${kind}'`).join(", ")})`));
-  assert.ok(body.includes(`char_length(word) between 1 and ${entryLimits.word}`));
+  assert.ok(body.includes(`char_length(word) between 0 and ${entryLimits.word}`));
   assert.ok(body.includes(`char_length(meaning) between 1 and ${entryLimits.meaning}`));
   assert.ok(body.includes(`char_length(note) <= ${entryLimits.note}`));
 });
 
 test("una misma palabra con el mismo significado entra una sola vez por sitio", () => {
   assert.match(section, /create unique index if not exists \w+ on public\.dictionary_entries \(site_id, lower\(word\), lower\(meaning\)\);/);
+});
+
+test("un borrador (significado sin palabra en yhwhnez) entra también en las tablas ya creadas", () => {
+  assert.ok(section.includes("alter table public.dictionary_entries drop constraint if exists dictionary_entries_word_check;"));
+  assert.ok(section.includes(`add constraint dictionary_entries_word_check check (char_length(word) between 0 and ${entryLimits.word});`));
 });

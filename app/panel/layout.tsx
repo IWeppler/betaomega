@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "BetaOmega", statusBarStyle: "default" },
-  icons: { apple: "/betayomega-icon-192.png" },
+  // BetaOmega's logo (scripts/generate-icons.mjs), also on the apps page (app/central/layout.tsx).
+  icons: { icon: [{ url: "/betayomega-icon-32.png", sizes: "32x32", type: "image/png" }, { url: "/betayomega-icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/betayomega-icon-180.png" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f2f2f1" };
 

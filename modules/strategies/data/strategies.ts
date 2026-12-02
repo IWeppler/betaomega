@@ -71,6 +71,11 @@ export async function publicStrategies(siteId: string, solutionSite: string): Pr
   return { strategies, solutions: solutions?.solutions ?? [], solutionSite: solutions ? { name: solutions.siteName, url: solutions.siteUrl } : null };
 }
 
+/** The ids of the published strategies, from the same cached list as the public pages. */
+export async function publishedStrategyIds(siteId: string) {
+  return new Set((await cachedStrategies(siteId)).map(strategy => strategy.id));
+}
+
 /** Whether a strategy is published on the site, from the same cached list as the public pages. */
 export async function isPublishedStrategy(siteId: string, strategyId: string) {
   return (await cachedStrategies(siteId)).some(strategy => strategy.id === strategyId);

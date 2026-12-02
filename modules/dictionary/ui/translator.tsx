@@ -1,14 +1,18 @@
 "use client";
 
 import { useDeferredValue, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, Check, Copy, X } from "lucide-react";
+import { ArrowLeftRight, Check, Copy, Send, X } from "lucide-react";
 import type { EntryInput } from "../domain/entry";
+import { maxReportWords } from "../domain/report";
 import { buildIndex, maxTranslateLength, missingWords, resultText, translate, type Direction, type Piece } from "../domain/translate";
 
 const languages: Record<Direction, { from: string; to: string }> = {
   "es-yh": { from: "Español", to: "Yhwhnez" },
   "yh-es": { from: "Yhwhnez", to: "Español" },
 };
+
+/** Frosted glass under text that sits on the site's picture, so it reads over any part of it. */
+export const glass = "w-fit max-w-full rounded-2xl border border-white/60 bg-surface/70 px-3 py-1.5 shadow-sm backdrop-blur-md";
 
 const iconButton = "grid size-11 place-items-center rounded-full text-muted transition-colors duration-150 hover:bg-ink/6 hover:text-ink disabled:opacity-40";
 
@@ -32,15 +36,52 @@ function Result({ pieces, direction }: { pieces: Piece[]; direction: Direction }
   })}</>;
 }
 
+/** Single Spanish words, as the server takes them (domain/report.ts): the phrases and numbers of a text are left out. */
+const reportable = (words: string[]) => words.filter(word => /^\p{L}+(?:['-]\p{L}+)?$/u.test(word) && word.length <= 40).slice(0, maxReportWords);
+
+/**
+ * Under the translation, when Spanish words are missing: «Avisanos» sends them, and each one becomes a draft «Por traducir» in the panel.
+ * Words already sent from this page are not offered again.
+ */
+function ReportMissing({ siteId, words, sent, onSent }: { siteId: string; words: string[]; sent: Set<string>; onSent: (words: string[]) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const pending = reportable(words).filter(word => !sent.has(word));
+  const send = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/sites/${siteId}/dictionary/report`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ words: pending }),
+      });
+      const data = await response.json().catch(() => null) as { error?: string } | null;
+      if (!response.ok) throw new Error(data?.error ?? "No se pudo enviar el aviso. Probá de nuevo en un rato.");
+      onSent(pending);
+      setMessage("¡Gracias! Las vamos a sumar al diccionario.");
+    } catch (failure) {
+      setMessage((failure as Error).message);
+    } finally { setBusy(false); }
+  };
+  if (!pending.length) return message ? <p className={`m-0 text-sm text-ink ${glass}`} role="status">{message}</p> : null;
+  return <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <button type="button" onClick={() => void send()} disabled={busy}
+      className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-sunken disabled:opacity-60">
+      <Send size={16} aria-hidden="true" />{busy ? "Enviando…" : pending.length === 1 ? "Avisanos que falta" : "Avisanos que faltan"}
+    </button>
+    <span className={`text-sm text-ink ${glass}`} role="status">{message || "Las sumamos al diccionario para traducirlas."}</span>
+  </div>;
+}
+
 /**
  * The word-by-word translator, laid out like the usual online translators: the two languages on a bar with a swap button, the text on the left
  * and the result on the right (one under the other on a phone). It runs in the browser over the whole dictionary, which already came with the
  * page. A phrase loaded as one entry wins over its words; a word the dictionary lacks is left as it is, marked, and listed under the card.
  */
-export function Translator({ entries }: { entries: EntryInput[] }) {
+export function Translator({ siteId, entries }: { siteId: string; entries: EntryInput[] }) {
   const [direction, setDirection] = useState<Direction>("es-yh");
   const [text, setText] = useState("");
   const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState<Set<string>>(() => new Set());
   const input = useRef<HTMLTextAreaElement>(null);
   const deferred = useDeferredValue(text);
   const index = useMemo(() => buildIndex(entries, direction), [entries, direction]);
@@ -94,9 +135,12 @@ export function Translator({ entries }: { entries: EntryInput[] }) {
         </div>
       </div>
     </div>
-    {missing.length > 0 && <p className="m-0 px-1 text-sm text-muted">
+    {missing.length > 0 && <p className={`m-0 text-sm text-ink ${glass}`}>
       {missing.length === 1 ? "No está en el diccionario" : "No están en el diccionario"}: {missing.join(", ")}.
     </p>}
-    <p className="m-0 px-1 text-sm text-muted">Traduce palabra por palabra, sin tener en cuenta la gramática.</p>
+    {/* Only from Spanish: a missing Spanish word is one to translate; a missing yhwhnez word has no meaning to ask for. */}
+    {direction === "es-yh" && missing.length > 0 && <ReportMissing siteId={siteId} words={missing} sent={sent}
+      onSent={words => setSent(current => new Set([...current, ...words]))} />}
+    <p className={`m-0 text-sm text-ink ${glass}`}>Traduce palabra por palabra, sin tener en cuenta la gramática.</p>
   </section>;
 }

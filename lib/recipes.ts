@@ -22,6 +22,54 @@ export type RecipeDifficulty = (typeof recipeDifficulties)[number]["id"];
 export const difficultyLabel = (id?: string) => recipeDifficulties.find(d => d.id === id)?.label ?? "";
 const isDifficulty = (value: unknown): value is RecipeDifficulty => recipeDifficulties.some(d => d.id === value);
 
+/**
+ * What a recipe is fit for or free of, each told by one letter on the card. Fixed list: the letter is what is stored,
+ * and the label is what the public reads in the legend. Changing a label changes it everywhere; never reuse a letter.
+ */
+export const recipeDiets = [
+  { id: "A", label: "Alcalina" },
+  { id: "B", label: "Dieta blanda" },
+  { id: "C", label: "Apto hipercalórica" },
+  { id: "D", label: "Apto diabéticos" },
+  { id: "E", label: "Apto embarazo" },
+  { id: "F", label: "Sin frituras" },
+  { id: "G", label: "Sin gluten" },
+  { id: "H", label: "Sin harinas" },
+  { id: "I", label: "Apto hipoalergénico" },
+  { id: "J", label: "Bajo en calorías" },
+  { id: "K", label: "Apto kosher" },
+  { id: "L", label: "Sin lácteos" },
+  { id: "M", label: "Sin margarina" },
+  { id: "N", label: "Apto vegano" },
+  { id: "Ñ", label: "Sin almidón" },
+  { id: "O", label: "Sin oleaginosas" },
+  { id: "P", label: "Apto hepatoprotectora" },
+  { id: "Q", label: "Sin quesos" },
+  { id: "R", label: "Sin grasas" },
+  { id: "S", label: "Sin sal" },
+  { id: "T", label: "Sin cítricos" },
+  { id: "U", label: "Sin ultraprocesados" },
+  { id: "V", label: "Apto vegetariano" },
+  { id: "W", label: "Sin alcohol" },
+  { id: "X", label: "Apto cetogénica" },
+  { id: "Y", label: "Apto Minz" },
+  { id: "Z", label: "Sin azúcar" },
+] as const;
+export type RecipeDiet = (typeof recipeDiets)[number]["id"];
+export const dietLabel = (id: string) => recipeDiets.find(d => d.id === id)?.label ?? id;
+/** Lowercase letters are accepted too ("w" is W). */
+const toDiet = (value: unknown) => recipeDiets.find(d => typeof value === "string" && d.id === value.trim().toLocaleUpperCase("es"))?.id;
+/** Letters in the list's order (A to Z, Ñ after N), without repeats or unknown ones. */
+export const normalizeDiets = (values: readonly unknown[]): RecipeDiet[] => {
+  const chosen = new Set(values.map(toDiet));
+  return recipeDiets.map(d => d.id).filter(id => chosen.has(id));
+};
+/** The letters used by any of the recipes, in the list's order, with their meaning: the legend under the catalog. */
+export const usedDiets = (recipes: Pick<Recipe, "diets">[]) => {
+  const used = new Set(recipes.flatMap(r => r.diets));
+  return recipeDiets.filter(d => used.has(d.id));
+};
+
 /** Moments in the list's order, without repeats; "cualquier momento" replaces the others. */
 export function normalizeMoments(values: readonly string[]): RecipeMoment[] {
   const chosen = recipeMoments.map(m => m.id).filter(id => values.includes(id));
@@ -44,6 +92,8 @@ export type Recipe = {
   /** Nación / cocina: "Argentina", "Italia". Free text; "" when not set. */
   cuisine: string;
   difficulty?: RecipeDifficulty;
+  /** What it is fit for or free of (recipeDiets letters), shown as letters on the card. */
+  diets: RecipeDiet[];
   /** Free text: "4 porciones", "12 empanadas". */
   servings: string;
   prepMinutes?: number;
@@ -79,7 +129,7 @@ export const isRecipeId = (id: string) => uuid.test(id);
 /** Addresses taken by the recipe site's own routes (app/recetas/[site]). */
 export const reservedRecipeSlugs = ["og", "icon"];
 
-export const blankRecipe = (): RecipeInput => ({ id: crypto.randomUUID(), slug: "", title: "", summary: "", images: [], categories: [], moments: [], cuisine: "", servings: "", ingredients: [], steps: [], notes: "", published: false, revision: 0 });
+export const blankRecipe = (): RecipeInput => ({ id: crypto.randomUUID(), slug: "", title: "", summary: "", images: [], categories: [], moments: [], cuisine: "", diets: [], servings: "", ingredients: [], steps: [], notes: "", published: false, revision: 0 });
 
 function fail(message: string): never { throw new Error(message); }
 const text = (value: unknown, label: string, max: number, required = false) => {
@@ -145,12 +195,16 @@ export function cleanRecipe(value: unknown): RecipeInput {
   const moments = normalizeMoments(givenMoments.map(m => (isMoment(m) ? m : fail("Momento inválido."))));
   const difficulty = data.difficulty === undefined || data.difficulty === null || data.difficulty === "" ? undefined : isDifficulty(data.difficulty) ? data.difficulty : fail("Complejidad inválida.");
   const cuisine = text(data.cuisine, "La nación", 40).replace(/\s+/g, " ");
+  if (data.diets !== undefined && !Array.isArray(data.diets)) fail("Aptitudes inválidas.");
+  const givenDiets: unknown[] = (data.diets as unknown[] | undefined) ?? [];
+  if (givenDiets.length > recipeDiets.length * 2) fail("Aptitudes inválidas.");
+  const diets = normalizeDiets(givenDiets.map(d => (toDiet(d) ? d : fail("Aptitud inválida."))));
   const published = data.published === true;
   const scheduledAt = published ? cleanScheduledAt(data.scheduledAt) : undefined;
   if (published && !ingredients.length) fail("Para publicar la receta, agregá al menos un ingrediente.");
   if (published && !steps.length) fail("Para publicar la receta, agregá al menos un paso.");
   return {
-    id, revision, slug, title, image, images, categories, moments, cuisine, difficulty, ingredients, steps, published, scheduledAt,
+    id, revision, slug, title, image, images, categories, moments, cuisine, difficulty, diets, ingredients, steps, published, scheduledAt,
     summary: text(data.summary, "La descripción", maxSummary),
     servings: text(data.servings, "Las porciones", 60),
     prepMinutes: minutes(data.prepMinutes, "Preparación"),
@@ -177,15 +231,15 @@ export function recipeGaps(recipe: Recipe) {
 /** What a recipe card on the public site needs. `search` is the normalized text the search box matches. */
 export type RecipeCard = {
   slug: string; title: string; summary: string; image?: string; /** The second photo, shown while the card is hovered. */ hoverImage?: string;
-  categories: string[]; moments: RecipeMoment[]; cuisine: string; difficulty?: RecipeDifficulty; servings: string; minutes?: number; search: string;
+  categories: string[]; moments: RecipeMoment[]; cuisine: string; difficulty?: RecipeDifficulty; diets: RecipeDiet[]; servings: string; minutes?: number; search: string;
 };
 const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 /** The recipe's photos in order: the main one, then the extra ones. */
 const photos = (recipe: Pick<Recipe, "image" | "images">) => [recipe.image, ...(recipe.images ?? [])].filter((src): src is string => Boolean(src));
 export const toRecipeCard = (recipe: Recipe): RecipeCard => ({
   slug: recipe.slug, title: recipe.title, summary: descriptionLead(recipe.summary).lead, image: photos(recipe)[0], hoverImage: photos(recipe)[1], categories: recipe.categories,
-  moments: recipe.moments, cuisine: recipe.cuisine, difficulty: recipe.difficulty, servings: recipe.servings, minutes: totalMinutes(recipe),
-  search: plain([recipe.title, recipe.summary, recipe.cuisine, ...recipe.categories, ...recipe.moments.map(momentLabel), ...recipe.ingredients.map(i => i.name)].join(" ")),
+  moments: recipe.moments, cuisine: recipe.cuisine, difficulty: recipe.difficulty, diets: recipe.diets ?? [], servings: recipe.servings, minutes: totalMinutes(recipe),
+  search: plain([recipe.title, recipe.summary, recipe.cuisine, ...recipe.categories, ...recipe.moments.map(momentLabel), ...(recipe.diets ?? []).map(dietLabel), ...recipe.ingredients.map(i => i.name)].join(" ")),
 });
 /** True when every word of the query appears in the card's text, ignoring accents and case. */
 export const matchesRecipe = (card: Pick<RecipeCard, "search">, query: string) => plain(query).split(/\s+/).filter(Boolean).every(word => card.search.includes(word));
@@ -252,7 +306,7 @@ export function parseStepLines(input: string): string[] {
 export function duplicateRecipe(recipe: RecipeInput): RecipeInput {
   return {
     ...recipe,
-    ingredients: recipe.ingredients.map(i => ({ ...i })), steps: [...recipe.steps], categories: [...recipe.categories], moments: [...recipe.moments], images: [...(recipe.images ?? [])], scheduledAt: undefined,
+    ingredients: recipe.ingredients.map(i => ({ ...i })), steps: [...recipe.steps], categories: [...recipe.categories], moments: [...recipe.moments], diets: [...(recipe.diets ?? [])], images: [...(recipe.images ?? [])], scheduledAt: undefined,
     id: crypto.randomUUID(), revision: 0, published: false, slug: "", title: `${recipe.title.slice(0, 153)} (copia)`,
   };
 }
@@ -318,7 +372,7 @@ export function sinceLabel(iso: string, now = new Date()) {
 /** What a save takes: the recipe without what the server owns. */
 export const toRecipeInput = (recipe: Recipe): RecipeInput => ({
   id: recipe.id, slug: recipe.slug, title: recipe.title, summary: recipe.summary, image: recipe.image, images: recipe.images, categories: recipe.categories,
-  moments: recipe.moments, cuisine: recipe.cuisine, difficulty: recipe.difficulty, servings: recipe.servings, prepMinutes: recipe.prepMinutes, cookMinutes: recipe.cookMinutes, ingredients: recipe.ingredients, steps: recipe.steps, notes: recipe.notes, published: recipe.published, revision: recipe.revision,
+  moments: recipe.moments, cuisine: recipe.cuisine, difficulty: recipe.difficulty, diets: recipe.diets, servings: recipe.servings, prepMinutes: recipe.prepMinutes, cookMinutes: recipe.cookMinutes, ingredients: recipe.ingredients, steps: recipe.steps, notes: recipe.notes, published: recipe.published, revision: recipe.revision,
 });
 
 /** Categories in use, the most used first. */
