@@ -28,7 +28,7 @@ export default async function CatalogPage() {
   const categories = getCategories(shop.catalog).filter(c => products.some(p => p.categoryId === c.id));
   return <main className="shop">
     <header className="shop-head">
-      <Image src="/nekurel-logo.png" alt="Ñekurel" width={64} height={64} priority />
+      <Image src="/nekurel-logo.webp" alt="Ñekurel" width={64} height={64} priority />
       <div className="shop-title"><h1>Catálogo Ñekurel</h1><p>Hierbas y preparados. Precios al {pricesDate()}.</p></div>
       <div className="shop-head-actions">
         <ShareButton className="button no-print shop-share" path="/" text="Catálogo Ñekurel" label="Compartir" />

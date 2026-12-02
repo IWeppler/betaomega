@@ -762,7 +762,7 @@ export default function Home() {
         <div className="role-entry" inert={screenOpen}>
           <div className="entry-brand">
             <Image
-              src="/nekurel-logo.png"
+              src="/nekurel-logo.webp"
               alt="Ñekurel Herboristería — Tostado, Santa Fe"
               width={1600}
               height={1280}

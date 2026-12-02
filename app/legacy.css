@@ -1729,7 +1729,7 @@ main {
   transition: transform 0.3s;
 }
 .category-fallback {
-  background-image: url("/botanical-categories.png");
+  background-image: url("/botanical-categories.webp");
   background-size: 300% 100%;
 }
 .category-tile:hover .category-photo {
@@ -2467,19 +2467,19 @@ main {
 }
 .category-mate .category-fallback,
 .category-edit-card[data-category="mate"] .category-fallback {
-  background-image: url("/mate-ilustracion.png");
+  background-image: url("/mate-ilustracion.webp");
   background-size: cover;
   background-position: center !important;
 }
 .category-tonics .category-fallback,
 .category-edit-card[data-category="tonics"] .category-fallback {
-  background-image: url("/tonicos-ilustracion.png");
+  background-image: url("/tonicos-ilustracion.webp");
   background-size: cover;
   background-position: center !important;
 }
 .category-herbs .category-fallback,
 .category-edit-card[data-category="herbs"] .category-fallback {
-  background-image: url("/hierbas-ilustracion.png");
+  background-image: url("/hierbas-ilustracion.webp");
   background-size: cover;
   background-position: center !important;
 }
@@ -2487,7 +2487,7 @@ main {
   background-color: #f5efdf;
   background-image:
     linear-gradient(rgb(250 247 237 / 0.25), rgb(250 247 237 / 0.25)),
-    url("/ingreso-botanico.png");
+    url("/ingreso-botanico.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
