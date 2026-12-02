@@ -10,15 +10,12 @@ import { siteAddress } from "./site-address";
 import { firstNameOf, TopBar } from "./top-bar";
 
 // The start page of the panel's host, the landing of the whole platform: the active sites, each with its image and a link (docs/ROADMAP.md, C4).
-// Inactive sites stay out, as on their own hosts, and so do those in `notListed`. Locally (panel.localhost) the links go to each site's
+// Inactive sites stay out, as on their own hosts, and so do those switched off this page in the panel's Aplicaciones (`unlisted`). Locally (panel.localhost) the links go to each site's
 // .localhost host on the same port, so the apps can be seen while working. Signed out, the bar offers «Ingresar» and «Registrarse»; signed in,
 // it shows the person's initial (their profile), the title greets them by name and the apps open through the handoff, so they arrive signed in.
 // What the person did on each app is on their profile, not here.
 export const dynamic = "force-dynamic";
 export const metadata = { title: { absolute: "Nuestras apps | BetaOmega" } };
-
-/** Sites that stay out of this page by the owner's decision (2026-11-30), though they are active on their own hosts. */
-const notListed = new Set(["nekurel", "purificacion"]);
 
 type App = {
   id: string;
@@ -40,7 +37,7 @@ export default async function AppsPage() {
   const requestHost =
     requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "";
   const apps: App[] = sites
-    .filter((site) => !notListed.has(site.id))
+    .filter((site) => !site.unlisted)
     .map((site) => {
       const address = siteAddress(site, requestHost);
       const poster = posters[site.id];

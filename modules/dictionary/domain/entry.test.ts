@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { cleanEntries, cleanEntryInput, DictionaryValidationError, filterEntries, kindCounts, searchKey, wordKindIds, type EntryInput } from "./entry.ts";
+
+const entry = (word: string, meaning: string, kind: EntryInput["kind"] = "sustantivo"): EntryInput => ({ word, meaning, kind, note: "" });
+
+test("una entrada se limpia: sin espacios de más y en una sola línea la palabra y el significado", () => {
+  assert.deepEqual(cleanEntryInput({ word: "  iq   usa ", meaning: "\tagua\n clara ", kind: "sustantivo", note: " nota \n" }),
+    { word: "iq usa", meaning: "agua clara", kind: "sustantivo", note: "nota" });
+});
+
+test("una entrada sin palabra, sin significado, sin tipo válido o demasiado larga se rechaza", () => {
+  const good = { word: "iq", meaning: "agua", kind: "verbo", note: "" };
+  for (const bad of [null, { ...good, word: " " }, { ...good, meaning: "" }, { ...good, kind: "otro" }, { ...good, word: "a".repeat(121) }, { ...good, meaning: "a".repeat(301) }, { ...good, note: "a".repeat(1001) }]) {
+    assert.throws(() => cleanEntryInput(bad), DictionaryValidationError);
+  }
+});
+
+test("la búsqueda no distingue tildes ni mayúsculas", () => {
+  assert.equal(searchKey("  Canción "), "cancion");
+});
+
+test("se busca en los dos idiomas: primero lo exacto, después lo que empieza igual y al final lo que lo contiene", () => {
+  const list = [entry("zaqua", "agua salada"), entry("aqu", "agua"), entry("hel", "paraguas"), entry("mor", "sol")];
+  assert.deepEqual(filterEntries(list, { query: "agua" }).map(e => e.word), ["aqu", "zaqua", "hel"]);
+  assert.deepEqual(filterEntries(list, { query: "MOR" }).map(e => e.word), ["mor"]);
+  assert.deepEqual(filterEntries(list, { query: "xyz" }), []);
+});
+
+test("sin búsqueda, la lista va en orden alfabético; con un tipo, solo ese tipo", () => {
+  const list = [entry("zeta", "z", "verbo"), entry("Ábaco", "a"), entry("beta", "b", "verbo")];
+  assert.deepEqual(filterEntries(list, {}).map(e => e.word), ["Ábaco", "beta", "zeta"]);
+  assert.deepEqual(filterEntries(list, { kind: "verbo" }).map(e => e.word), ["beta", "zeta"]);
+  assert.deepEqual(filterEntries(list, { kind: "verbo", query: "z" }).map(e => e.word), ["zeta"]);
+});
+
+test("se cuentan las entradas de cada tipo, con cero en los que no tienen", () => {
+  const counts = kindCounts([entry("a", "a"), entry("b", "b"), entry("c", "c", "frase")]);
+  assert.equal(counts.sustantivo, 2);
+  assert.equal(counts.frase, 1);
+  assert.equal(counts.verbo, 0);
+  assert.deepEqual(Object.keys(counts), wordKindIds);
+});
+
+test("lo que llega mal formado del servidor se descarta", () => {
+  const id = "0b4b2b7e-1d9a-4c3e-9a51-6c2f0e4d8a11";
+  assert.deepEqual(cleanEntries([{ id, word: "iq", meaning: "agua", kind: "verbo", revision: 3 }, { id: "x", word: "a", meaning: "b", kind: "verbo" }, null]),
+    [{ id, word: "iq", meaning: "agua", kind: "verbo", note: "", revision: 3 }]);
+  assert.deepEqual(cleanEntries("nada"), []);
+});

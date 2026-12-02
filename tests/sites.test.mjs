@@ -41,6 +41,24 @@ test('una fila del registro se convierte en sitio, con las opciones de su tipo',
   assert.equal('products' in shop, false, 'solo los sitios de productos llevan opciones de productos');
 });
 
+test('un sitio de diccionario lleva sus opciones y no las de otros tipos', async () => {
+  const { siteFromRow } = await import('../lib/site-registry.ts');
+  const site = siteFromRow({ id: 'iqusion', kind: 'diccionario', name: 'Iqusion', url: 'https://iqusion.vercel.app', catalog_key: null, panel_icon: null, options: { accent: '#0f766e' }, site_domains: [{ domain: 'iqusion.vercel.app' }], active: false });
+  assert.deepEqual(site.dictionary, { accent: '#0f766e' });
+  assert.equal('products' in site, false);
+  assert.equal('strategies' in site, false);
+  assert.equal(site.inactive, true);
+});
+
+test('la base decide qué sitios quedan fuera de la página de apps; sin la columna, decide la lista del código', async () => {
+  const { siteFromRow } = await import('../lib/site-registry.ts');
+  const row = { kind: 'herboristeria', name: 'N', url: 'https://n', catalog_key: 'catalog', panel_icon: null, options: {}, site_domains: [] };
+  assert.equal(siteFromRow({ ...row, id: 'nekurel', listed: true }).unlisted, undefined, 'el panel la volvió a mostrar');
+  assert.equal(siteFromRow({ ...row, id: 'otro', listed: false }).unlisted, true);
+  assert.equal(siteFromRow({ ...row, id: 'nekurel' }).unlisted, true, 'antes de correr schema.sql sigue oculta, como decía el código');
+  assert.equal(siteFromRow({ ...row, id: 'yakuchil' }).unlisted, undefined);
+});
+
 test('un sitio inactivo lo ve el panel y no el público', async () => {
   const { activeSites, siteFromRow } = await import('../lib/site-registry.ts');
   const row = { kind: 'sauna', name: 'S', url: 'https://s', catalog_key: null, panel_icon: null, options: {}, site_domains: [{ domain: 's.example' }] };

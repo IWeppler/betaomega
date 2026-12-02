@@ -1,12 +1,12 @@
-import { findIn, seedSites, siteForHostIn, siteKinds, type ProductSiteOptions, type Site, type SiteKind, type StrategySiteOptions } from "./sites.ts";
-import { supabase } from "./supabase.ts";
+import { type DictionarySiteOptions, findIn, seedSites, siteForHostIn, siteKinds, type ProductSiteOptions, type Site, type SiteKind, type StrategySiteOptions } from "./sites.ts";
+import { supabase, SupabaseError } from "./supabase.ts";
 
 // Server-only reads of the `sites` and `site_domains` tables (supabase/schema.sql). The sites never depend on the database being up:
 // when the tables are missing, empty or unreachable, the seed in lib/sites.ts is served instead.
 
 export type SiteRow = {
   id: string; kind: string; name: string; url: string; catalog_key: string | null; panel_icon: string | null;
-  options: Record<string, unknown> | null; site_domains: { domain: string }[] | null; active?: boolean;
+  options: Record<string, unknown> | null; site_domains: { domain: string }[] | null; active?: boolean; listed?: boolean;
 };
 
 const isKind = (kind: string): kind is SiteKind => (siteKinds as readonly string[]).includes(kind);
@@ -21,6 +21,9 @@ export function siteFromRow(row: SiteRow): Site | undefined {
     ...(row.panel_icon ? { panelIcon: row.panel_icon } : {}),
     ...(row.kind === "productos" ? { products: row.options as ProductSiteOptions } : {}),
     ...(row.kind === "estrategias" ? { strategies: row.options as StrategySiteOptions } : {}),
+    ...(row.kind === "diccionario" ? { dictionary: row.options as DictionarySiteOptions } : {}),
+    // Before schema.sql adds the column, the seed says which sites stay off the apps page (pattern 3: degrade, do not fall).
+    ...(row.listed === false || (row.listed === undefined && findIn(seedSites, row.id)?.unlisted) ? { unlisted: true as const } : {}),
     ...(row.active === false ? { inactive: true as const } : {}),
   };
 }
@@ -72,3 +75,23 @@ export async function getSiteForHost(host: string, fallback?: string) { return s
 
 /** After a write to the registry, so this instance sees it at once (others catch up within the cache time). */
 export function forgetSites() { cache = undefined; }
+
+/** The two switches of a site in the panel's Aplicaciones: whether the public can reach it, and whether the apps page lists it. */
+export type SiteSwitches = { active?: boolean; listed?: boolean };
+
+/**
+ * Changes a site's switches. Answers false when no row has that id: a site that only lives in the seed of lib/sites.ts cannot be switched until
+ * schema.sql has run. This instance forgets its copy at once; others catch up within `ttl`.
+ */
+export async function setSiteSwitches(id: string, switches: SiteSwitches): Promise<boolean> {
+  if (!/^[a-z0-9][a-z0-9-]{1,38}$/.test(id)) return false;
+  const response = await supabase(`/rest/v1/sites?id=eq.${id}`, {
+    method: "PATCH",
+    headers: { Accept: "application/json", "Content-Type": "application/json", Prefer: "return=representation" },
+    body: JSON.stringify({ ...switches, updated_at: new Date().toISOString() }),
+  });
+  if (response.status === 404) throw new SupabaseError("Falta la tabla sites: correr supabase/schema.sql.");
+  const rows = await response.json() as unknown[];
+  forgetSites();
+  return rows.length > 0;
+}

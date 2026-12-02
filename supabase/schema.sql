@@ -2671,3 +2671,59 @@ $$;
 revoke execute on function public.account_sign_in_google(text, text, text) from public, anon, authenticated;
 grant execute on function public.account_sign_in_google(text, text, text) to service_role;
 -- Fin de las cuentas de visitantes.
+
+-- Iqusion (modules/dictionary): translator and dictionary from Spanish and other languages to yhwhnez. Phase I1 of docs/ROADMAP.md: this step
+-- only registers the site; the words get their own table in the next step. Born inactive, like Katawmgil: the panel manages it and the public
+-- cannot reach it until it is switched on in the panel (Aplicaciones). Left out of lib/sites.ts on purpose.
+insert into public.sites (id, kind, name, url, catalog_key, panel_icon, options, active, position) values
+  ('iqusion', 'diccionario', 'Iqusion', 'https://iqusion.vercel.app', null, null, '{"accent":"#0f766e"}', false, 6)
+on conflict (id) do nothing;
+insert into public.site_domains (domain, site_id) values
+  ('iqusion.vercel.app', 'iqusion'), ('iqusion.localhost', 'iqusion')
+on conflict (domain) do nothing;
+-- Fin de Iqusion (registro del sitio).
+
+-- Diccionario de Iqusion (modules/dictionary). Phase I1, step 2 of docs/ROADMAP.md: one row per entry, a word in yhwhnez with its meaning in
+-- Spanish and its kind. A table and not an app_data document: entries are many, are edited one at a time by several people, and a duplicate must
+-- be refused by the base. The kinds repeat `wordKinds` of modules/dictionary/domain/entry.ts (a test keeps them equal).
+create table if not exists public.dictionary_entries (
+  id uuid primary key default gen_random_uuid(),
+  site_id text not null references public.sites (id),
+  word text not null check (char_length(word) between 1 and 120),
+  meaning text not null check (char_length(meaning) between 1 and 300),
+  kind text not null check (kind in ('sustantivo', 'verbo', 'adjetivo', 'adverbio', 'pronombre', 'preposicion', 'conjuncion', 'articulo', 'interjeccion', 'numero', 'frase')),
+  note text not null default '' check (char_length(note) <= 1000),
+  -- Optimistic version (docs/PATTERNS.md, pattern 4): a save only applies over the revision it read.
+  revision integer not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.dictionary_entries enable row level security;
+revoke all on public.dictionary_entries from anon, authenticated;
+-- The same word with the same meaning only once per site, whatever the case. The same word with two meanings is two entries.
+create unique index if not exists dictionary_entries_unique on public.dictionary_entries (site_id, lower(word), lower(meaning));
+create index if not exists dictionary_entries_site_kind on public.dictionary_entries (site_id, kind);
+-- Fin del diccionario.
+
+-- Whether the apps page of the panel's host (app/central) lists the site, apart from whether it is active: Ñekurel and Purificación stay
+-- reachable on their own hosts without being listed (the owner's decision of 2026-11-30, until then a list in the code). Switched in the
+-- panel's Aplicaciones. The two hidden sites are set only when the column is created, so running this again keeps what the panel chose.
+do $$
+begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'sites' and column_name = 'listed') then
+    alter table public.sites add column listed boolean not null default true;
+    update public.sites set listed = false where id in ('nekurel', 'purificacion');
+  end if;
+end;
+$$;
+-- Fin de «listed».
+
+-- Iqusion's logo (public/iqusion-logo.jpeg): tab and app icon, social card, top of the home page and the panel's site switcher. Only adds what is
+-- missing, so an icon or card chosen later is kept.
+update public.sites set options = jsonb_build_object(
+    'icon', jsonb_build_object('any', '/iqusion-icon.png', 'maskable', '/iqusion-icon-maskable.png'),
+    'og', '/icons/iqusion-og.jpg',
+    'logo', '/iqusion-logo.jpeg'
+  ) || options
+  where id = 'iqusion';
+update public.sites set panel_icon = '/icons/iqusion-icon-64.png' where id = 'iqusion' and panel_icon is null;

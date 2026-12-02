@@ -3,7 +3,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
-import { iconSizes, iconSources, katawmgilOgImage, nekurelOgImage, staticIcon, yakuchilOgImage } from "../shared/lib/static-icons.ts";
+import { iconSizes, iconSources, iqusionOgImage, katawmgilOgImage, nekurelOgImage, staticIcon, yakuchilOgImage } from "../shared/lib/static-icons.ts";
 
 const root = join(import.meta.dirname, "..", "public");
 const NEKUREL_GREEN = "#102b20";
@@ -31,9 +31,18 @@ const posters = {
   yakuchil: { file: join(root, "yakuchil-logo.jpeg"), any: { left: 150, top: 100, width: 600, height: 600 }, maskable: { left: 100, top: 60, width: 700, height: 700 } },
   // 1086 × 1448: the face behind the golden mask.
   katawmgil: { file: join(root, "zakiel-logo.jpeg"), any: { left: 330, top: 120, width: 660, height: 660 }, maskable: { left: 250, top: 60, width: 800, height: 800 } },
+  // 1024 × 1536: the halo, the «I» and the name. Only the halo would cut the «I», so the icon is the whole logo (a square from the middle),
+  // still clear at 32 px. The name reaches the sides, so `maskable` shrinks it to 80% on a blurred copy of the poster (`padded`).
+  iqusion: { file: join(root, "iqusion-logo.jpeg"), any: { left: 0, top: 256, width: 1024, height: 1024 }, maskable: { left: 0, top: 256, width: 1024, height: 1024 }, padded: true },
 };
 
 async function posterIcon(poster, size, maskable) {
+  if (maskable && poster.padded) {
+    const ground = await sharp(poster.file).resize(size, size, { fit: "cover" }).blur(Math.max(1, size / 24)).toBuffer();
+    const inner = Math.round(size * 0.8);
+    const front = await sharp(poster.file).extract(poster.maskable).resize(inner, inner).toBuffer();
+    return png(sharp(ground).composite([{ input: front, gravity: "center" }]));
+  }
   const emblem = sharp(poster.file).extract(maskable ? poster.maskable : poster.any).resize(size, size);
   if (maskable) return png(emblem);
   const corners = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${Math.round(size * 0.22)}"/></svg>`);
@@ -51,6 +60,7 @@ const composed = {
   "/nekurel-app-icon": nekurelIcon,
   "/yakuchil-icon": (size, maskable) => posterIcon(posters.yakuchil, size, maskable),
   "/katawmgil-icon": (size, maskable) => posterIcon(posters.katawmgil, size, maskable),
+  "/iqusion-icon": (size, maskable) => posterIcon(posters.iqusion, size, maskable),
 };
 
 await mkdir(join(root, "icons"), { recursive: true });
@@ -64,4 +74,5 @@ for (const source of iconSources) {
 await (await nekurelOg()).toFile(join(root, nekurelOgImage));
 await (await posterOg(posters.yakuchil)).toFile(join(root, yakuchilOgImage));
 await (await posterOg(posters.katawmgil)).toFile(join(root, katawmgilOgImage));
-console.log(`${iconSources.length * iconSizes.length + 3} images in public/icons/`);
+await (await posterOg(posters.iqusion)).toFile(join(root, iqusionOgImage));
+console.log(`${iconSources.length * iconSizes.length + 4} images in public/icons/`);

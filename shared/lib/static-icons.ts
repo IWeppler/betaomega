@@ -6,8 +6,8 @@ export const iconSizes = [32, 64, 180, 192, 512] as const;
 export type IconSize = (typeof iconSizes)[number];
 
 /**
- * Sources in public/ that get resized. The Ñekurel, Yakuchil and Katawmgil app icons have no file of their own: the script composes them
- * from the site's logo (Ñekurel's on the brand green, Yakuchil's and Katawmgil's emblem cut out of their posters).
+ * Sources in public/ that get resized. The Ñekurel, Yakuchil, Katawmgil and Iqusion app icons have no file of their own: the script composes
+ * them from the site's logo (Ñekurel's on the brand green, the others cut out of their posters).
  */
 export const iconSources = [
   "/fropexio-icon.png", "/fropexio-icon-maskable.png",
@@ -16,12 +16,14 @@ export const iconSources = [
   "/nekurel-app-icon.png", "/nekurel-app-icon-maskable.png",
   "/yakuchil-icon.png", "/yakuchil-icon-maskable.png",
   "/katawmgil-icon.png", "/katawmgil-icon-maskable.png",
+  "/iqusion-icon.png", "/iqusion-icon-maskable.png",
 ] as const;
 
 /** The social cards, 1200 × 630, also pre-rendered. */
 export const nekurelOgImage = "/icons/nekurel-og.jpg";
 export const yakuchilOgImage = "/icons/yakuchil-og.jpg";
 export const katawmgilOgImage = "/icons/katawmgil-og.jpg";
+export const iqusionOgImage = "/icons/iqusion-og.jpg";
 
 const baseName = (source: string) => source.replace(/^.*\//, "").replace(/\.png$/, "");
 

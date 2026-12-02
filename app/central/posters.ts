@@ -4,6 +4,7 @@
 export const posters: Record<string, { src: string; position: string }> = {
   comidasdelcielo: { src: "/yodhkum.jpeg", position: "50% 50%" },
   fropexio: { src: "/fropexio.jpeg", position: "50% 0%" },
+  iqusion: { src: "/iqusion-logo.jpeg", position: "50% 50%" },
   katawmgil: { src: "/zakiel-logo.jpeg", position: "50% 50%" },
   yakuchil: { src: "/yakuchil-logo.jpeg", position: "50% 30%" },
 };
