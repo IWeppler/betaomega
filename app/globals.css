@@ -289,7 +289,7 @@
     --color-focus: var(--color-accent);
     --radius-card: 16px;
     --radius-field: 12px;
-    --font-display: var(--font-dictionary-display), Georgia, serif;
+    --font-display: var(--font-dictionary-text), system-ui, sans-serif;
     --font-text: var(--font-dictionary-text), system-ui, sans-serif;
   }
 }

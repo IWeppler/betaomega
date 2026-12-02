@@ -3,7 +3,7 @@
 import { ExternalLink, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { PageHeader, useSite } from "@/platform/panel";
-import { kindCounts, wordKinds } from "../domain/entry";
+import { isDraft, kindCounts, wordKinds } from "../domain/entry";
 import { Button, Notice } from "./controls";
 import { useDictionary } from "./use-dictionary";
 
@@ -15,7 +15,10 @@ const coming = [
 export function DictionarySummary() {
   const site = useSite();
   const { entries, error, load } = useDictionary(site.id);
-  const counts = entries ? kindCounts(entries) : null;
+  // The counts are of the words the public sees; drafts are counted apart.
+  const done = entries?.filter(entry => !isDraft(entry));
+  const drafts = entries ? entries.length - (done?.length ?? 0) : 0;
+  const counts = done ? kindCounts(done) : null;
   return <>
     <PageHeader title="Resumen" description="Traductor y diccionario de yhwhnez." />
     <div className="grid gap-4">
@@ -27,8 +30,12 @@ export function DictionarySummary() {
       {entries && counts && <section className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Palabras por tipo">
         <div className="grid gap-0.5 rounded-card border border-line bg-surface p-3">
           <span className="text-sm text-muted">En total</span>
-          <strong className="text-2xl text-ink tabular-nums">{entries.length}</strong>
+          <strong className="text-2xl text-ink tabular-nums">{done?.length}</strong>
         </div>
+        {drafts > 0 && <Link href={`/${site.id}/palabras`} className="grid gap-0.5 rounded-card border border-line bg-surface p-3 no-underline hover:bg-sunken">
+          <span className="text-sm text-muted">Por traducir</span>
+          <strong className="text-2xl text-ink tabular-nums">{drafts}</strong>
+        </Link>}
         {wordKinds.filter(kind => counts[kind.id] > 0).map(kind => <div key={kind.id} className="grid gap-0.5 rounded-card border border-line bg-surface p-3">
           <span className="text-sm text-muted">{kind.plural}</span>
           <strong className="text-2xl text-ink tabular-nums">{counts[kind.id]}</strong>

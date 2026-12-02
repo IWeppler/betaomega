@@ -149,7 +149,22 @@ export function AppsScreen() {
 
   return (
     <>
-      <PageHeader title="Aplicaciones" />
+      <PageHeader
+        title="Aplicaciones"
+        description="Qué apps funcionan y cuáles aparecen en la página de apps."
+        actions={
+          // The apps page is "/" of this same host (app/central); it never redirects an administrator to the panel.
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex min-h-control items-center gap-2 rounded-control border border-line-strong bg-surface px-3.5 font-semibold text-ink no-underline hover:bg-sunken"
+          >
+            Ver la página de apps
+            <ExternalLink size={16} aria-hidden="true" />
+          </a>
+        }
+      />
       {error && (
         <div className="mb-3 grid justify-items-start gap-2">
           <p

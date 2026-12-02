@@ -1,6 +1,7 @@
 import "server-only";
 import { siteTable, SupabaseError } from "@/platform/db";
 import { cleanEntries, DictionaryValidationError, type Entry, type EntryInput } from "../domain/entry";
+import { maxReportsPerHour, reportDrafts, reportNote } from "../domain/report";
 
 // Server-only access to the dictionary (supabase/schema.sql, «Diccionario de Iqusion»). Every call is scoped to one site.
 
@@ -99,4 +100,33 @@ export async function importEntries(siteId: string, created: EntryInput[], chang
     throw new PartialImportError(written, updated.length, error);
   }
   return { created: written, updated, conflicts };
+}
+
+/** The site already took maxReportsPerHour requested words in the last hour. */
+export class ReportLimitError extends Error {}
+
+/**
+ * Adds the words a visitor asked for from the translator as drafts «Por traducir», leaving out the ones any entry already means. Answers how
+ * many were added. A word somebody else asked for at the same moment (the unique index refuses it) is simply already there.
+ */
+export async function addReportedWords(siteId: string, words: string[]): Promise<number> {
+  const drafts = reportDrafts(words, await readEntries(siteId));
+  if (!drafts.length) return 0;
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const recent = await entries(siteId)(`note=eq.${encodeURIComponent(reportNote)}&created_at=gte.${encodeURIComponent(since)}&select=id&limit=${maxReportsPerHour}`);
+  if (recent.length + drafts.length > maxReportsPerHour) throw new ReportLimitError("Recibimos muchos pedidos en la última hora. Probá de nuevo más tarde.");
+  const rows = (list: EntryInput[]) => JSON.stringify(list.map(input => ({ id: crypto.randomUUID(), ...input })));
+  try {
+    await entries(siteId)("select=id", { method: "POST", body: rows(drafts) });
+    return drafts.length;
+  } catch (error) {
+    if (!(error instanceof SupabaseError && error.message.includes("23505"))) throw error;
+  }
+  let added = 0;
+  for (const draft of drafts) {
+    try { await entries(siteId)("select=id", { method: "POST", body: rows([draft]) }); added += 1; } catch (error) {
+      if (!(error instanceof SupabaseError && error.message.includes("23505"))) throw error;
+    }
+  }
+  return added;
 }

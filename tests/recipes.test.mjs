@@ -422,3 +422,30 @@ test('el canal de YouTube acepta las formas de copiarlo y rechaza un video', () 
   assert.equal(cleanSettings({ revision: 0, youtube: '@yakuchil' }).youtube, 'https://www.youtube.com/@yakuchil');
   assert.equal('youtube' in cleanSettings({ revision: 0 }), false);
 });
+
+import { recipeDiets, dietLabel, normalizeDiets, usedDiets } from '../lib/recipes.ts';
+
+test('las aptitudes son una letra por cada una, de la A a la Z con la Ñ', () => {
+  assert.equal(recipeDiets.length, 27);
+  assert.equal(new Set(recipeDiets.map(d => d.id)).size, 27);
+  assert.equal(dietLabel('W'), 'Sin alcohol');
+  assert.equal(dietLabel('Z'), 'Sin azúcar');
+  assert.equal(recipeDiets.findIndex(d => d.id === 'Ñ'), recipeDiets.findIndex(d => d.id === 'N') + 1);
+});
+
+test('las aptitudes se guardan en orden, sin repetir y aceptan minúsculas', () => {
+  assert.deepEqual(normalizeDiets(['z', 'W', 'Z', 'ñ', 'A']), ['A', 'Ñ', 'W', 'Z']);
+  assert.deepEqual(cleanRecipe(draft({ diets: ['z', 'w'] })).diets, ['W', 'Z']);
+  assert.deepEqual(cleanRecipe(draft()).diets, []);
+  assert.throws(() => cleanRecipe(draft({ diets: ['Ç'] })), /Aptitud/);
+  assert.throws(() => cleanRecipe(draft({ diets: 'W' })), /Aptitudes/);
+});
+
+test('la tarjeta lleva las letras, la búsqueda encuentra su significado y la leyenda muestra solo las usadas', () => {
+  const recipe = { ...cleanRecipe(draft({ diets: ['W', 'Z'] })), siteId: 'comidasdelcielo' };
+  const card = toRecipeCard(recipe);
+  assert.deepEqual(card.diets, ['W', 'Z']);
+  assert.ok(matchesRecipe(card, 'sin azucar'));
+  assert.deepEqual(usedDiets([{ diets: ['Z'] }, { diets: ['W', 'Z'] }, { diets: [] }]).map(d => d.id), ['W', 'Z']);
+  assert.deepEqual(duplicateRecipe(recipe).diets, ['W', 'Z']);
+});

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cleanEntries, cleanEntryInput, DictionaryValidationError, filterEntries, kindCounts, searchKey, wordKindIds, type EntryInput } from "./entry.ts";
+import { byWord, cleanEntries, cleanEntryInput, DictionaryValidationError, entryName, filterEntries, isDraft, kindCounts, searchKey, wordKindIds, type EntryInput } from "./entry.ts";
 
 const entry = (word: string, meaning: string, kind: EntryInput["kind"] = "sustantivo"): EntryInput => ({ word, meaning, kind, note: "" });
 
@@ -9,9 +9,9 @@ test("una entrada se limpia: sin espacios de más y en una sola línea la palabr
     { word: "iq usa", meaning: "agua clara", kind: "sustantivo", note: "nota" });
 });
 
-test("una entrada sin palabra, sin significado, sin tipo válido o demasiado larga se rechaza", () => {
+test("una entrada sin significado, sin tipo válido o demasiado larga se rechaza", () => {
   const good = { word: "iq", meaning: "agua", kind: "verbo", note: "" };
-  for (const bad of [null, { ...good, word: " " }, { ...good, meaning: "" }, { ...good, kind: "otro" }, { ...good, word: "a".repeat(121) }, { ...good, meaning: "a".repeat(301) }, { ...good, note: "a".repeat(1001) }]) {
+  for (const bad of [null, { ...good, meaning: "" }, { ...good, kind: "otro" }, { ...good, word: "a".repeat(121) }, { ...good, meaning: "a".repeat(301) }, { ...good, note: "a".repeat(1001) }]) {
     assert.throws(() => cleanEntryInput(bad), DictionaryValidationError);
   }
 });
@@ -47,4 +47,16 @@ test("lo que llega mal formado del servidor se descarta", () => {
   assert.deepEqual(cleanEntries([{ id, word: "iq", meaning: "agua", kind: "verbo", revision: 3 }, { id: "x", word: "a", meaning: "b", kind: "verbo" }, null]),
     [{ id, word: "iq", meaning: "agua", kind: "verbo", note: "", revision: 3 }]);
   assert.deepEqual(cleanEntries("nada"), []);
+});
+
+test("sin palabra en yhwhnez es un borrador: va al final de la lista y se filtra aparte", () => {
+  const draft = cleanEntryInput({ word: " ", meaning: "luna", kind: "sustantivo" });
+  assert.equal(draft.word, "");
+  assert.ok(isDraft(draft));
+  assert.equal(entryName(draft), "luna");
+  const all = [draft, entry("zor", "sol"), entry("abu", "agua")];
+  assert.deepEqual([...all].sort(byWord).map(e => e.meaning), ["agua", "sol", "luna"]);
+  assert.deepEqual(filterEntries(all, { status: "drafts" }).map(e => e.meaning), ["luna"]);
+  assert.deepEqual(filterEntries(all, { status: "done" }).map(e => e.meaning), ["agua", "sol"]);
+  assert.deepEqual(filterEntries(all, { query: "lun" }).map(e => e.meaning), ["luna"]);
 });

@@ -8,11 +8,17 @@ import { useEffect, useRef } from "react";
 const speed = 0.25;
 
 /**
- * The site's picture behind every page, fixed to the screen and moving slower than the content as the page scrolls (parallax). A dark veil
+ * A site's picture behind every page (Katawmgil, Iqusion), fixed to the screen and moving slower than the content as the page scrolls (parallax). A dark veil
  * on top keeps the text readable. Decorative, so hidden from screen readers; still for people who ask for reduced motion. It only sets a
  * transform on the layer inside a requestAnimationFrame, so scrolling never re-renders React nor triggers layout.
  */
-export function ParallaxBackdrop({ src }: { src: string }) {
+export function ParallaxBackdrop({ src, imageClassName = "object-[70%_top]", veilClassName = "from-bg/55 via-bg/75 to-bg/90" }: {
+  src: string;
+  /** The veil's gradient stops over the picture: stronger on a dark theme, lighter on a light one so the picture still shows. */
+  veilClassName?: string;
+  /** Which part of the picture stays in view when the screen crops it: an `object-position` utility. */
+  imageClassName?: string;
+}) {
   const layer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = layer.current;
@@ -40,8 +46,8 @@ export function ParallaxBackdrop({ src }: { src: string }) {
   }, []);
   return <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
     <div ref={layer} className="absolute inset-x-0 top-0 h-[150lvh] will-change-transform">
-      <Image src={src} alt="" fill priority sizes="100vw" quality={70} className="object-cover object-[70%_top]" />
+      <Image src={src} alt="" fill priority sizes="100vw" quality={70} className={`object-cover ${imageClassName}`} />
     </div>
-    <div className="absolute inset-0 bg-linear-to-b from-bg/55 via-bg/75 to-bg/90" />
+    <div className={`absolute inset-0 bg-linear-to-b ${veilClassName}`} />
   </div>;
 }

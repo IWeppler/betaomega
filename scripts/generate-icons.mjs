@@ -56,6 +56,17 @@ async function posterOg(poster) {
   return jpeg(sharp(backdrop).composite([{ input: front, gravity: "center" }]));
 }
 
+/**
+ * BetaOmega's own icons (the apps page and the panel), from its logo (1199 × 1312: the symbol in a glowing sphere among clouds).
+ * Kept at their old names in public/ so installed panels and the push notifications pick up the new logo. `any` is the sphere with
+ * rounded corners; `maskable` takes the whole width, so Android's shapes never clip the symbol.
+ */
+const betaomega = { file: join(root, "betaomega-logo.jpeg"), any: { left: 40, top: 85, width: 1120, height: 1120 }, maskable: { left: 0, top: 56, width: 1199, height: 1199 } };
+async function betaomegaIcons() {
+  for (const size of [32, 180, 192, 512]) await (await posterIcon(betaomega, size, false)).toFile(join(root, `betayomega-icon-${size}.png`));
+  await (await posterIcon(betaomega, 512, true)).toFile(join(root, "betayomega-icon-maskable-512.png"));
+}
+
 const composed = {
   "/nekurel-app-icon": nekurelIcon,
   "/yakuchil-icon": (size, maskable) => posterIcon(posters.yakuchil, size, maskable),
@@ -75,4 +86,5 @@ await (await nekurelOg()).toFile(join(root, nekurelOgImage));
 await (await posterOg(posters.yakuchil)).toFile(join(root, yakuchilOgImage));
 await (await posterOg(posters.katawmgil)).toFile(join(root, katawmgilOgImage));
 await (await posterOg(posters.iqusion)).toFile(join(root, iqusionOgImage));
-console.log(`${iconSources.length * iconSizes.length + 4} images in public/icons/`);
+await betaomegaIcons();
+console.log(`${iconSources.length * iconSizes.length + 4} images in public/icons/, and BetaOmega's 5 in public/`);

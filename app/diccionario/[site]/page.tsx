@@ -17,5 +17,5 @@ export default async function DictionaryPage({ params }: { params: Promise<{ sit
     console.error("[dictionary] read failed:", error);
     return <p className="mx-auto max-w-5xl px-4 py-14 text-muted" role="alert">No se pudo cargar el diccionario. Intentá de nuevo en unos minutos.</p>;
   }
-  return <DictionaryHome entries={entries} />;
+  return <DictionaryHome siteId={site.id} entries={entries} />;
 }

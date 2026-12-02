@@ -1,7 +1,7 @@
 // Bulk upload of words (phase I1, step 5 of docs/ROADMAP.md): a CSV file or a block pasted from a spreadsheet becomes a plan — what is new, what
 // changes, what is already there and what has errors — that the person reviews before saving. Pure: the panel shows the plan, and the server
 // builds it again over what is stored before it writes anything.
-import { cleanEntryInput, DictionaryValidationError, searchKey, wordKinds, type Entry, type EntryInput, type WordKind } from "./entry.ts";
+import { cleanEntryInput, DictionaryValidationError, isDraft, searchKey, wordKinds, type Entry, type EntryInput, type WordKind } from "./entry.ts";
 
 /** At most this many rows per upload: enough for a book's chapter, small enough for one request. */
 export const maxImportRows = 5000;
@@ -78,7 +78,7 @@ export function parseKind(text: string): WordKind | null {
 /** What a row will do once confirmed. */
 export type PlanRow =
   | { line: number; status: "new"; input: EntryInput }
-  /** Same word and meaning as a stored entry, with another kind or note: it updates that entry. */
+  /** Same word and meaning as a stored entry with another kind or note, or the word of a draft with that meaning: it updates that entry. */
   | { line: number; status: "change"; input: EntryInput; existing: Entry }
   /** Already stored as it is: nothing to do. */
   | { line: number; status: "same"; input: EntryInput; existing: Entry }
@@ -95,14 +95,19 @@ export type ImportPlan = { rows: PlanRow[]; header: boolean; tooMany: boolean };
  */
 function planRows(data: RawRow[], order: (Column | null)[], existing: Entry[]): PlanRow[] {
   const stored = new Map(existing.map(entry => [pairKey(entry), entry]));
+  // A row with a word fills the draft with its meaning (one waiting for its word), instead of adding the word beside it.
+  const drafts = new Map(existing.filter(isDraft).map(entry => [entry.meaning.toLowerCase(), entry]));
   const seen = new Map<string, number>();
+  // Drafts already filled by an earlier row: a second word for the same meaning is a new entry.
+  const filled = new Set<string>();
   return data.slice(0, maxImportRows).map(({ line, cells }): PlanRow => {
     const value = (column: Column) => { const at = order.indexOf(column); return at === -1 ? "" : (cells[at] ?? "").trim(); };
     const kindText = value("kind");
     const kind = kindText ? parseKind(kindText) : null;
     if (kindText && !kind) return { line, status: "error", message: `No conocemos el tipo «${kindText}».`, cells };
     const probe = { word: value("word").replace(/\s+/g, " "), meaning: value("meaning").replace(/\s+/g, " ") };
-    const match = stored.get(pairKey(probe));
+    const draft = probe.word ? drafts.get(probe.meaning.toLowerCase()) : undefined;
+    const match = stored.get(pairKey(probe)) ?? (draft && !filled.has(draft.id) ? draft : undefined);
     let input: EntryInput;
     try {
       input = cleanEntryInput({ word: probe.word, meaning: probe.meaning, kind: kind ?? match?.kind, note: value("note") || match?.note || "" });
@@ -115,7 +120,8 @@ function planRows(data: RawRow[], order: (Column | null)[], existing: Entry[]): 
     if (earlier !== undefined) return { line, status: "error", message: `Repite la palabra y el significado de la fila ${earlier}.`, cells };
     seen.set(key, line);
     if (!match) return { line, status: "new", input };
-    return match.kind === input.kind && match.note === input.note ? { line, status: "same", input, existing: match } : { line, status: "change", input, existing: match };
+    if (match === draft) filled.add(draft.id);
+    return match.word.toLowerCase() === input.word.toLowerCase() && match.kind === input.kind && match.note === input.note ? { line, status: "same", input, existing: match } : { line, status: "change", input, existing: match };
   });
 }
 

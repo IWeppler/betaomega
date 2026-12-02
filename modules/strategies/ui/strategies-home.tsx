@@ -2,6 +2,7 @@ import Link from "next/link";
 import { faqPath } from "../domain/strategy";
 import type { StrategyCardData } from "./strategy-card";
 import { GlitchTitle } from "./glitch-title";
+import { MyVoteCount } from "./my-vote-count";
 import { ProfileLink } from "./profile-link";
 import { StrategyBrowser } from "./strategy-browser";
 
@@ -10,9 +11,11 @@ const headerLink =
 
 /** The page with every published strategy (`strategiesPath`): the title, the link to the frequent questions and the search over the cards. */
 export function StrategiesHome({
+  siteId,
   siteName,
   strategies,
 }: {
+  siteId: string;
   siteName: string;
   strategies: StrategyCardData[];
 }) {
@@ -34,6 +37,7 @@ export function StrategiesHome({
           <Link href={faqPath} className={headerLink}>Preguntas frecuentes</Link>
           <ProfileLink className={headerLink} />
         </nav>
+        <MyVoteCount siteId={siteId} />
       </header>
       {strategies.length ? (
         <StrategyBrowser strategies={strategies} />

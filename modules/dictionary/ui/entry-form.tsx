@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { EditorFrame, SaveForm, usePanel } from "@/platform/panel";
-import { entryLimits, wordKinds, type Entry, type EntryInput, type WordKind } from "../domain/entry";
+import { entryLimits, entryName, wordKinds, type Entry, type EntryInput, type WordKind } from "../domain/entry";
 import { Field, fieldClass } from "./controls";
 
 /**
@@ -19,7 +19,7 @@ export function EntryForm({ entry, onSave, onDelete, onDone }: {
 }) {
   const { flushRef, busy } = usePanel();
   const [error, setError] = useState("");
-  const title = entry ? entry.word : "Nueva palabra";
+  const title = entry ? entryName(entry) : "Nueva palabra";
   const close = () => void flushRef.current().then(ok => { if (ok) onDone(); });
   const save = async (form: HTMLFormElement) => {
     const data = new FormData(form);
@@ -38,8 +38,8 @@ export function EntryForm({ entry, onSave, onDelete, onDone }: {
   return <EditorFrame title={title} onClose={close} onDelete={onDelete}>
     <SaveForm onSave={save} changes="" paused={busy} error={error} registerRef={flushRef}>
       <div className="mb-4 grid gap-4">
-        <Field label="Palabra en yhwhnez" htmlFor="entry-word">
-          <input id="entry-word" name="word" className={fieldClass} required maxLength={entryLimits.word} defaultValue={entry?.word} autoFocus={!entry} autoComplete="off" spellCheck={false} />
+        <Field label="Palabra en yhwhnez" hint="Si todavía no la sabés, dejala vacía: queda como borrador «Por traducir» y no se ve en el sitio." htmlFor="entry-word">
+          <input id="entry-word" name="word" className={fieldClass} maxLength={entryLimits.word} defaultValue={entry?.word} autoFocus={!entry || !entry.word} autoComplete="off" spellCheck={false} />
         </Field>
         <Field label="Significado en español" hint="Si tiene dos significados distintos, cargá dos palabras." htmlFor="entry-meaning">
           <input id="entry-meaning" name="meaning" className={fieldClass} required maxLength={entryLimits.meaning} defaultValue={entry?.meaning} autoComplete="off" />

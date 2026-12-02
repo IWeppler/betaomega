@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowDown, ArrowLeft, Eye, Lightbulb } from "@phosphor-icons/react/dist/ssr";
 import { validPreview } from "@/lib/preview";
 import { findRecipeBySlug } from "@/lib/recipe-store";
-import { descriptionLead, difficultyLabel, filterHref, formatMinutes, isScheduled, momentLabel, recipeJsonLd, recipeShareInfo, relatedRecipes, toRecipeCard, totalMinutes } from "@/lib/recipes";
+import { descriptionLead, dietLabel, difficultyLabel, filterHref, formatMinutes, isScheduled, momentLabel, recipeJsonLd, recipeShareInfo, relatedRecipes, toRecipeCard, totalMinutes } from "@/lib/recipes";
 import { getRecipes, getSettings, ogImage, recipeSite } from "../brand";
 import { RecipeCardView } from "../recipe-card";
 import { PrintButton, ShareButton, SiteFooter, SiteHeader } from "../site-chrome";
@@ -103,6 +103,9 @@ export default async function RecipePage({ params, searchParams }: Props) {
             {facts.length > 0 && <dl className="r-facts">
               {facts.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
             </dl>}
+            {recipe.diets.length > 0 && <ul className="r-diet-list" aria-label="Aptitudes">
+              {recipe.diets.map(d => <li key={d}><span aria-hidden="true">{d}</span>{dietLabel(d)}</li>)}
+            </ul>}
           </div>
         </header>
         <div className="r-method">

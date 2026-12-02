@@ -68,7 +68,7 @@ function Dictionary({ entries }: { entries: PublicEntry[] }) {
  * The public home, as clean as the usual online translators: two tabs, «Traducir» and «Diccionario». Both work over the whole list, which comes
  * with the page (they run in the browser, so they cost no server time).
  */
-export function DictionaryHome({ entries }: { entries: PublicEntry[] }) {
+export function DictionaryHome({ siteId, entries }: { siteId: string; entries: PublicEntry[] }) {
   const [tab, setTab] = useState<Tab>("translate");
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   // Arrow keys move between the tabs, as in any tab list.
@@ -88,7 +88,7 @@ export function DictionaryHome({ entries }: { entries: PublicEntry[] }) {
       </button>)}
     </div>
     {entries.length === 0 && <p className="m-0 rounded-card border border-line bg-surface px-5 py-4 text-ink">Estamos cargando el diccionario. Pronto vas a poder traducir y buscar palabras.</p>}
-    <div role="tabpanel" id="panel-translate" aria-labelledby="tab-translate" hidden={tab !== "translate"}><Translator entries={entries} /></div>
+    <div role="tabpanel" id="panel-translate" aria-labelledby="tab-translate" hidden={tab !== "translate"}><Translator siteId={siteId} entries={entries} /></div>
     <div role="tabpanel" id="panel-dictionary" aria-labelledby="tab-dictionary" hidden={tab !== "dictionary"}><Dictionary entries={entries} /></div>
   </div>;
 }

@@ -48,7 +48,7 @@ export type StrategySiteOptions = {
   icon?: { any: string; maskable: string };
   /** Social card in public/, 1200 × 630. Without it, the pages share no image. */
   og?: string;
-  /** Picture in public/ behind every page, with parallax (modules/strategies/ui/parallax-backdrop.tsx). Without it, the ground is plain. */
+  /** Picture in public/ behind every page, with parallax (shared/ui/parallax-backdrop.tsx). Without it, the ground is plain. */
   backdrop?: string;
 };
 /** What changes between dictionary sites (kind "diccionario", modules/dictionary): today Iqusion, Spanish and other languages to yhwhnez. */
@@ -61,6 +61,8 @@ export type DictionarySiteOptions = {
   og?: string;
   /** The logo as it is, shown at the top of the home page. */
   logo?: string;
+  /** Picture in public/ behind every page, with parallax (shared/ui/parallax-backdrop.tsx). Without it, the ground is plain. */
+  backdrop?: string;
 };
 export type Site = {
   id: string;

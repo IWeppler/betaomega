@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { CookingPot } from "@phosphor-icons/react/dist/ssr";
-import { noFilters, recipeCategories, recipeCuisines, toRecipeCard } from "@/lib/recipes";
+import { noFilters, recipeCategories, recipeCuisines, toRecipeCard, usedDiets } from "@/lib/recipes";
 import { getRecipes, recipeSite } from "./brand";
 import { PageView } from "./page-view";
 import { RecipeBrowserFromUrl } from "./recipe-browser-from-url";
 import { RecipeBrowser } from "./recipe-browser";
+import { DietLegend } from "./recipe-card";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 
 export function generateStaticParams() { return []; }
@@ -40,9 +41,13 @@ export default async function RecipesHome({ params }: Props) {
       <SiteHeader name={site.name} siteId={site.id} share />
       <main className="r-page">
         {cards.length ? (
-          <Suspense fallback={<RecipeBrowser recipes={cards} types={types} cuisines={cuisines} initialFilters={noFilters} initialOrder="recientes" />}>
-            <RecipeBrowserFromUrl recipes={cards} types={types} cuisines={cuisines} />
-          </Suspense>
+          <>
+            <Suspense fallback={<RecipeBrowser recipes={cards} types={types} cuisines={cuisines} initialFilters={noFilters} initialOrder="recientes" />}>
+              <RecipeBrowserFromUrl recipes={cards} types={types} cuisines={cuisines} />
+            </Suspense>
+            {/* Only the letters some published recipe carries, so the legend never explains what nobody sees. */}
+            <DietLegend only={usedDiets(recipes).map((d) => d.id)} />
+          </>
         ) : (
           <div className="r-empty is-soon">
             <CookingPot size={56} weight="duotone" aria-hidden="true" />

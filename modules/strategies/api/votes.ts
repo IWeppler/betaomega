@@ -2,8 +2,9 @@ import { siteAccountOf } from "@/platform/accounts/server";
 import { sameOrigin } from "@/platform/auth/server";
 import { getSite } from "@/platform/sites/server";
 import { cleanVote, maxVotesPerHour } from "../domain/votes";
-import { isPublishedStrategy } from "../data/strategies";
-import { accountVoterOf, castVote, hashAddress, isVoterId, markVoteAccount, newVoterId, recentVotes, voteCounts, voterOf } from "../data/votes";
+import { voteTally } from "../domain/profile";
+import { isPublishedStrategy, publishedStrategyIds } from "../data/strategies";
+import { accountVoterOf, castVote, hashAddress, isVoterId, markVoteAccount, newVoterId, recentVotes, voteCounts, voterOf, votesOfAccount } from "../data/votes";
 
 // The readers' votes on a strategy's page (docs/PATTERNS.md, pattern 8): «Me identifiqué» or «Identifiqué». Public: no session, but the same
 // origin to write, one vote per browser (a random cookie) and strategy, and a limit per address.
@@ -81,4 +82,22 @@ export async function postVote(request: Request, context: SiteContext) {
     }
     return Response.json(counts, { headers });
   } catch (error) { return failure(error, "guardar tu voto"); }
+}
+
+/**
+ * GET: how many strategies the signed-in person recognized, `{ self, other, total }`, counted as their profile counts them (only strategies
+ * still published). 401 without an account: a guest's votes live in a browser cookie and are not summed.
+ */
+export async function getMyVotes(request: Request, context: SiteContext) {
+  const site = await publicSite(context);
+  if (!site) return fail(404, "Sitio no encontrado.");
+  try {
+    const account = await siteAccountOf(request, site.id);
+    if (!account) return fail(401, "Ingresá para ver tus votos.");
+    const [votes, published] = await Promise.all([votesOfAccount(site.id, account.id), publishedStrategyIds(site.id)]);
+    return Response.json(voteTally(votes.filter(vote => published.has(vote.strategyId))), { headers: noStore });
+  } catch (error) {
+    console.error("[strategies] own votes read failed:", error instanceof Error ? error.message.slice(0, 200) : "error");
+    return fail(500, "No se pudieron leer tus votos.");
+  }
 }

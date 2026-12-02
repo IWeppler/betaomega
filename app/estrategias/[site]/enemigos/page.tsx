@@ -23,5 +23,5 @@ export default async function StrategiesPage({ params }: { params: Promise<{ sit
   }
   // Only what the cards and the search use: the description and the examples stay on each strategy's own page.
   const cards = strategies.map(({ id, slug, name, cover, hover, severity, description }) => ({ id, slug, name, cover, hover, severity, searchKey: searchKeyOf({ name, description }) }));
-  return <StrategiesHome siteName={site.name} strategies={cards} />;
+  return <StrategiesHome siteId={site.id} siteName={site.name} strategies={cards} />;
 }

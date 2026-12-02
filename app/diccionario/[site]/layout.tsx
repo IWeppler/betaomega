@@ -1,14 +1,15 @@
 import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { Atkinson_Hyperlegible, Fraunces } from "next/font/google";
+import { Google_Sans } from "next/font/google";
 import { SiteFrame } from "@/modules/dictionary/ui/public";
+import { ParallaxBackdrop } from "@/shared/ui/parallax-backdrop";
 import { dictionaryIcon, dictionarySite } from "./public-data";
 import "@/app/globals.css";
 
-// Fraunces for the titles, with the air of a printed dictionary; Atkinson Hyperlegible for reading, also the words themselves.
-const display = Fraunces({ subsets: ["latin"], weight: ["600"], display: "swap", variable: "--font-dictionary-display" });
-const text = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400", "700"], display: "swap", variable: "--font-dictionary-text" });
+// Google Sans for everything, titles and reading (the owner's choice): latin-ext as well, for the letters of yhwhnez (ā, ŏ, ǵ…).
+// Next has no fallback metrics for Google Sans yet, so it does not try to adjust the fallback (it would only warn).
+const sans = Google_Sans({ subsets: ["latin", "latin-ext"], weight: "variable", display: "swap", adjustFontFallback: false, variable: "--font-dictionary-text" });
 
 type Props = { params: Promise<{ site: string }> };
 
@@ -35,8 +36,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default async function DictionarySiteLayout({ children, params }: Props & { children: React.ReactNode }) {
   const site = await dictionarySite(params);
   if (!site) notFound();
-  // The accent comes from the site's options (sites.options), like the other kinds'.
-  return <div data-theme="diccionario" className={`${display.variable} ${text.variable} flex min-h-dvh flex-col bg-bg font-text text-ink`} style={{ "--color-accent": site.dictionary.accent } as CSSProperties}>
+  // The accent comes from the site's options (sites.options), like the other kinds'. `isolate` keeps the backdrop (z -10) above this ground.
+  return <div data-theme="diccionario" className={`${sans.variable} isolate flex min-h-dvh flex-col bg-bg font-text text-ink`} style={{ "--color-accent": site.dictionary.accent } as CSSProperties}>
+    {/* The halo and the «I» stay in view however the screen crops the picture. */}
+    {site.dictionary.backdrop && <ParallaxBackdrop src={site.dictionary.backdrop} imageClassName="object-[50%_20%]" veilClassName="from-bg/30 via-bg/50 to-bg/80" />}
     <SiteFrame siteName={site.name} icon={site.dictionary.icon ? dictionaryIcon(site, 64) : undefined}>{children}</SiteFrame>
   </div>;
 }
