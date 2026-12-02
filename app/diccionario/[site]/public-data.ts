@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { isDraft } from "@/modules/dictionary";
+import { displayWord, isDraft } from "@/modules/dictionary";
 import { readEntries } from "@/modules/dictionary/server";
 import { getSite, publicRevalidate, publicTags } from "@/platform/sites/server";
 import { appIcon } from "@/shared/lib/static-icons";
@@ -24,8 +24,11 @@ export function dictionaryIcon(site: { dictionary: { icon?: { any: string; maska
   return (icon && appIcon(icon, size, square || size === 180)) || `/icon?size=${size}`;
 }
 
-/** Only what the public page shows of each word (no revision), and no drafts: a meaning without its word in yhwhnez stays in the panel. */
+/**
+ * Only what the public page shows of each word (no revision), and no drafts: a meaning without its word in yhwhnez stays in the panel. Each word
+ * reads with only its first letter in capitals, whatever case it was loaded in.
+ */
 async function publicEntries(siteId: string) {
-  return (await readEntries(siteId)).filter(entry => !isDraft(entry)).map(({ id, word, meaning, kind, note }) => ({ id, word, meaning, kind, note }));
+  return (await readEntries(siteId)).filter(entry => !isDraft(entry)).map(({ id, word, meaning, kind, note }) => ({ id, word: displayWord(word), meaning, kind, note }));
 }
 export const siteEntries = unstable_cache(publicEntries, ["public-dictionary-entries", supabaseKey], { revalidate: publicRevalidate, tags: [publicTags.dictionary] });

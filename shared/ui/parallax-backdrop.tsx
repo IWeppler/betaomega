@@ -14,7 +14,7 @@ const speed = 0.25;
  */
 export function ParallaxBackdrop({ src, imageClassName = "object-[70%_top]", veilClassName = "from-bg/55 via-bg/75 to-bg/90" }: {
   src: string;
-  /** The veil's gradient stops over the picture: stronger on a dark theme, lighter on a light one so the picture still shows. */
+  /** The veil's gradient stops over the picture: stronger on a dark theme, lighter on a light one so the picture still shows. Empty: no veil. */
   veilClassName?: string;
   /** Which part of the picture stays in view when the screen crops it: an `object-position` utility. */
   imageClassName?: string;
@@ -48,6 +48,6 @@ export function ParallaxBackdrop({ src, imageClassName = "object-[70%_top]", vei
     <div ref={layer} className="absolute inset-x-0 top-0 h-[150lvh] will-change-transform">
       <Image src={src} alt="" fill priority sizes="100vw" quality={70} className={`object-cover ${imageClassName}`} />
     </div>
-    <div className={`absolute inset-0 bg-linear-to-b ${veilClassName}`} />
+    {veilClassName && <div className={`absolute inset-0 bg-linear-to-b ${veilClassName}`} />}
   </div>;
 }
