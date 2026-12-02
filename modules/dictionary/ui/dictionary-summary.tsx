@@ -37,8 +37,8 @@ export function DictionarySummary() {
           <span className="text-sm text-muted">Por traducir</span>
           <strong className="text-2xl text-ink tabular-nums">{drafts}</strong>
         </Link>}
-        {requested > 0 && <Link href={`/${site.id}/palabras#pedidas`} className="grid gap-0.5 rounded-card border border-line bg-surface p-3 no-underline hover:bg-sunken">
-          <span className="text-sm text-muted">Pedidas en el traductor</span>
+        {requested > 0 && <Link href={`/${site.id}/palabras#pedidas`} className="grid gap-0.5 rounded-card border-2 border-accent bg-surface p-3 no-underline hover:bg-accent-soft">
+          <span className="text-sm text-accent-text">Pedidas en el traductor</span>
           <strong className="text-2xl text-ink tabular-nums">{requested}</strong>
         </Link>}
         {wordKinds.filter(kind => counts[kind.id] > 0).map(kind => <div key={kind.id} className="grid gap-0.5 rounded-card border border-line bg-surface p-3">
