@@ -2736,3 +2736,5 @@ update public.sites set options = jsonb_build_object(
 update public.sites set panel_icon = '/icons/iqusion-icon-64.png' where id = 'iqusion' and panel_icon is null;
 -- The owner's look of 2026-12-02: accent #25769B (5:1 with white text) and public/iqusion-fondo.jpeg behind every page, with parallax.
 update public.sites set options = options || '{"accent": "#25769B", "backdrop": "/iqusion-fondo.jpeg"}'::jsonb where id = 'iqusion';
+-- The backdrop sways in depth (shared/ui/depth-picture.tsx) after its depth map, made with scripts/make-depth-map.mjs.
+update public.sites set options = options || '{"backdropDepth": "/iqusion-fondo-depth.webp"}'::jsonb where id = 'iqusion';

@@ -16,6 +16,13 @@ const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
 
 const step = 60;
 const chip = `inline-flex min-h-10 shrink-0 cursor-pointer snap-start items-center gap-1.5 rounded-full whitespace-nowrap ${frosted} px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface/90 has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus`;
+/** A thick light outline around each letter (2px on every side plus a soft glow), so text with no box behind it reads over any part of the site's picture. */
+const outlined = "[text-shadow:-2px_-2px_0_var(--color-surface),0_-2px_0_var(--color-surface),2px_-2px_0_var(--color-surface),-2px_0_0_var(--color-surface),2px_0_0_var(--color-surface),-2px_2px_0_var(--color-surface),0_2px_0_var(--color-surface),2px_2px_0_var(--color-surface),-1px_-1px_0_var(--color-surface),1px_-1px_0_var(--color-surface),-1px_1px_0_var(--color-surface),1px_1px_0_var(--color-surface),0_0_10px_var(--color-surface)]";
+/**
+ * The yhwhnez word as a poster caption: white, tall and condensed, with a thick black outline (the stroke is drawn under the fill, so the
+ * letters keep their full shape) and a hard shadow below, so it reads over any part of the picture.
+ */
+const posterWord = "font-(family-name:--font-dictionary-word) text-3xl leading-tight font-bold tracking-wide text-white [-webkit-text-stroke:6px_#000] [paint-order:stroke_fill] [text-shadow:3px_3px_0_#000,0_0_10px_rgb(0_0_0/0.6)]";
 
 /** The dictionary tab: one big search in either language, the kinds as chips, and the words a batch at a time. */
 function Dictionary({ entries }: { entries: PublicEntry[] }) {
@@ -53,14 +60,14 @@ function Dictionary({ entries }: { entries: PublicEntry[] }) {
     <p className={`m-0 text-sm text-ink ${glass}`} aria-live="polite">{rows.length === 1 ? "Una palabra" : `${rows.length} palabras`}</p>
     {rows.length === 0
       ? <p className={`m-0 text-ink ${glass}`}>No encontramos esa palabra. Probá con otra o con otro tipo.</p>
-      : <ul className={`m-0 list-none divide-y divide-line overflow-hidden rounded-card ${frosted} p-0`}>
-        {rows.slice(0, limit).map(entry => <li key={entry.id} className="grid gap-1 px-5 py-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-baseline sm:gap-6">
-          <strong lang="und" className="text-lg font-semibold text-accent-text">{entry.word}</strong>
+      : <ul className={`m-0 list-none divide-y divide-white/60 overflow-hidden rounded-card border border-white/60 p-0 ${outlined}`}>
+        {rows.slice(0, limit).map(entry => <li key={entry.id} className="grid gap-1 px-5 py-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-baseline sm:gap-6 sm:py-5">
+          <strong lang="und" className={posterWord}>{entry.word}</strong>
           <span className="grid gap-0.5">
-            <span className="text-ink">{entry.meaning}</span>
-            {entry.note && <span className="text-sm text-muted">{entry.note}</span>}
+            <span className="text-lg font-bold tracking-wide text-ink">{entry.meaning}</span>
+            {entry.note && <span className="font-semibold tracking-wide text-ink">{entry.note}</span>}
           </span>
-          <span className="text-sm text-muted">{wordKindLabel(entry.kind)}</span>
+          <span className="text-sm font-bold tracking-wider text-ink uppercase">{wordKindLabel(entry.kind)}</span>
         </li>)}
       </ul>}
     {rows.length > limit && <div className="flex justify-center"><button type="button" onClick={() => setLimit(value => value + step)}
