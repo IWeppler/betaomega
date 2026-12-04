@@ -63,6 +63,11 @@ export type DictionarySiteOptions = {
   logo?: string;
   /** Picture in public/ behind every page, with parallax (shared/ui/parallax-backdrop.tsx). Without it, the ground is plain. */
   backdrop?: string;
+  /**
+   * Depth map of the backdrop in public/ (grey, near = white), made once with scripts/make-depth-map.mjs. With it, the picture sways in
+   * depth (shared/ui/depth-picture.tsx); without it, it only has the scroll parallax.
+   */
+  backdropDepth?: string;
 };
 export type Site = {
   id: string;

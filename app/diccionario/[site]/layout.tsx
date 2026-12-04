@@ -41,7 +41,7 @@ export default async function DictionarySiteLayout({ children, params }: Props &
   // The accent comes from the site's options (sites.options), like the other kinds'. `isolate` keeps the backdrop (z -10) above this ground.
   return <div data-theme="diccionario" className={`${sans.variable} ${word.variable} isolate flex min-h-dvh flex-col bg-bg font-text text-ink`} style={{ "--color-accent": site.dictionary.accent } as CSSProperties}>
     {/* The halo and the «I» stay in view however the screen crops the picture. */}
-    {site.dictionary.backdrop && <ParallaxBackdrop src={site.dictionary.backdrop} imageClassName="object-[50%_20%]" veilClassName="" />}
+    {site.dictionary.backdrop && <ParallaxBackdrop src={site.dictionary.backdrop} depth={site.dictionary.backdropDepth} focus={{ x: 0.5, y: 0.2 }} imageClassName="object-[50%_20%]" veilClassName="" />}
     <SiteFrame siteName={site.name} icon={site.dictionary.icon ? dictionaryIcon(site, 64) : undefined}>{children}</SiteFrame>
   </div>;
 }
