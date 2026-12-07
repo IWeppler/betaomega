@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { cookieName as adminCookieName, createSession, equal, lifetime as adminLifetime, sameOrigin } from "@/lib/auth";
 import { MissingTableError, rpc } from "@/platform/db";
 import {
-  accountOfToken, cookieOf, createAccountSession, logFailure, onCentralHost, originOf, redirect, revokeAccountSessions, revokeToken, siteHosts,
+  accountOfToken, accountTable, cookieOf, createAccountSession, logFailure, onCentralHost, originOf, redirect, revokeAccountSessions, revokeToken, siteHosts,
   type Account,
 } from "./core";
 import {
@@ -110,6 +110,7 @@ export async function finishGoogleSignIn(request: Request) {
     }));
     if (!profile) throw new Error("google profile without a verified email");
     const accountId = await rpc<string>("account_sign_in_google", { p_sub: profile.sub, p_email: profile.email, p_name: profile.name });
+    await savePicture(accountId, profile.picture);
     const token = await createAccountSession(accountId);
     // Back through /ingresar, which sends each role where it goes (and a site through the handoff).
     const location = target.startsWith("/") ? `${origin}${SIGN_IN_PATH}?${new URLSearchParams({ volver: target })}` : `${origin}${handoffPath(target)}`;
@@ -158,4 +159,14 @@ export async function openPanel(request: Request) {
   const to = isPanelPath(volver) && !volver.startsWith("//") && !/[\s\\]/.test(volver) ? volver : SIGN_IN_PATH;
   const panel = `${adminCookieName}=${createSession()}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${adminLifetime}${secure ? "; Secure" : ""}`;
   return redirect(`${origin}${to}`, [panel]);
+}
+
+/**
+ * Keeps the person's Google photo on the account, for the sites' person icon; refreshed at every Google sign-in. Never blocks the sign-in: a
+ * failure (the column not created yet, for one) only leaves the initial in its place.
+ */
+async function savePicture(accountId: string, picture: string | null) {
+  try {
+    await accountTable(`id=eq.${accountId}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ picture }) });
+  } catch (error) { logFailure("google picture", error); }
 }

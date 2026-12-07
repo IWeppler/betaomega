@@ -1,6 +1,6 @@
 # N1: avisos al celular (push y Telegram)
 
-Quien atiende el panel pasa el día en un sitio y se entera tarde de lo que llega a los otros. El menú lateral ya muestra avisos de los otros sitios (registro de [ROADMAP.md](ROADMAP.md), 2026-11-09), pero solo con el panel abierto. Esta fase manda esos avisos al celular aunque el panel esté cerrado, por dos canales:
+Quien atiende el panel pasa el día en un sitio y se entera tarde de lo que llega a los otros. El menú lateral ya muestra avisos de los otros sitios ([archivo/registro-hasta-2026-12.md](archivo/registro-hasta-2026-12.md), 2026-11-09), pero solo con el panel abierto. Esta fase manda esos avisos al celular aunque el panel esté cerrado, por dos canales:
 
 - **Celular 1: notificaciones push** del panel instalado como app (PWA en Chrome para Android).
 - **Celular 2: mensajes de Telegram** de un bot propio.

@@ -50,6 +50,16 @@ test('un sitio de diccionario lleva sus opciones y no las de otros tipos', async
   assert.equal(site.inactive, true);
 });
 
+test('un sitio de música lleva sus opciones y no las de otros tipos', async () => {
+  const { siteFromRow } = await import('../lib/site-registry.ts');
+  const site = siteFromRow({ id: 'expresion', kind: 'musica', name: 'Hāzsheiel', url: 'https://expresion.vercel.app', catalog_key: null, panel_icon: null, options: { accent: '#7c3aed' }, site_domains: [{ domain: 'expresion.vercel.app' }], active: false });
+  assert.equal(site.kind, 'musica');
+  assert.deepEqual(site.music, { accent: '#7c3aed' });
+  assert.equal('dictionary' in site, false);
+  assert.equal('products' in site, false);
+  assert.equal(site.inactive, true);
+});
+
 test('la base decide qué sitios quedan fuera de la página de apps; sin la columna, decide la lista del código', async () => {
   const { siteFromRow } = await import('../lib/site-registry.ts');
   const row = { kind: 'herboristeria', name: 'N', url: 'https://n', catalog_key: 'catalog', panel_icon: null, options: {}, site_domains: [] };

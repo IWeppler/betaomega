@@ -6,7 +6,7 @@ import {
   redirect, siteHosts, siteOfHost, type Account,
 } from "./core";
 import {
-  ACCOUNT_COOKIE, centralOriginFor, HANDOFF_SECONDS, PROFILE_PATH, REDEEM_PATH, returnTarget, safeLocalPath, SESSION_SECONDS, SIGN_IN_PATH,
+  ACCOUNT_COOKIE, centralOriginFor, googlePicture, HANDOFF_SECONDS, PROFILE_PATH, REDEEM_PATH, returnTarget, safeLocalPath, SESSION_SECONDS, SIGN_IN_PATH,
   SITE_COOKIE, TOKEN,
 } from "./index";
 
@@ -76,22 +76,39 @@ export async function redeemHandoff(request: Request) {
   }
 }
 
-/** The account signed in on this site's host, for the site's own routes (votes, the age gate). Null when nobody is, or on any failure. */
+/**
+ * The account signed in on this site's host, for the site's own routes (votes, the age gate, the music). Null when nobody is, or on any failure.
+ * A site's page opened on the central host (the panel's preview, localhost while developing) has no site session there: the central one counts.
+ */
 export async function siteAccountOf(request: Request, siteId: string): Promise<Account | null> {
-  try { return await accountOfToken(cookieOf(request, SITE_COOKIE), siteId); } catch { return null; }
+  try {
+    return onCentralHost(originOf(request).host)
+      ? await accountOfToken(cookieOf(request, ACCOUNT_COOKIE))
+      : await accountOfToken(cookieOf(request, SITE_COOKIE), siteId);
+  } catch { return null; }
+}
+
+/** The account's Google photo, or null. Read apart from the session, so a base without the column yet still signs people in. */
+async function pictureOf(accountId: string) {
+  try {
+    const [row] = await accountTable(`select=picture&id=eq.${accountId}&limit=1`) as unknown as { picture?: string | null }[];
+    return googlePicture(row?.picture);
+  } catch { return null; }
 }
 
 /**
  * GET /api/cuenta/yo on a site's host: who is signed in here, for the person icon and the age gate, and where to sign in and see the profile.
- * Only the first name: the page does not need the email.
+ * Only the first name and the photo: the page does not need the email. On the central host (a site's page seen from there) it is the central
+ * session's person.
  */
 export async function siteMe(request: Request) {
   const { host } = originOf(request);
   const central = centralOriginFor(host, panelHosts());
   const links = { signIn: `${central}${SIGN_IN_PATH}`, profile: `${central}${PROFILE_PATH}` };
   const site = onCentralHost(host) ? null : await siteOfHost(host).catch(() => null);
-  const account = site ? await siteAccountOf(request, site.id) : null;
-  return json({ ...links, account: account ? { name: account.name.split(" ")[0] || account.email.split("@")[0], adult: account.adult } : null }, 200);
+  const account = onCentralHost(host) || site ? await siteAccountOf(request, site?.id ?? "") : null;
+  const picture = account ? await pictureOf(account.id) : null;
+  return json({ ...links, account: account ? { name: account.name.split(" ")[0] || account.email.split("@")[0], adult: account.adult, picture } : null }, 200);
 }
 
 /** POST /api/cuenta/mayor on a site's host: the signed-in person confirmed being over 21; it is kept on the account, once. */

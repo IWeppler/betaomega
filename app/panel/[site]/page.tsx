@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getPanelSite } from "@/lib/site-registry";
 import { DictionarySummary } from "@/modules/dictionary/ui";
+import { MusicSummary } from "@/modules/music/ui";
 import { SaunaSummary } from "@/modules/sauna/ui";
 import { StrategiesSummary } from "@/modules/strategies/ui";
 import { HerbSummary } from "./herb-summary";
@@ -14,6 +15,7 @@ export default async function SummaryPage({ params }: { params: Promise<{ site: 
   if (site.kind === "sauna") return <SaunaSummary />;
   if (site.kind === "estrategias") return <StrategiesSummary />;
   if (site.kind === "diccionario") return <DictionarySummary />;
+  if (site.kind === "musica") return <MusicSummary />;
   if (site.kind === "productos") return <ProductSummary />;
   return site.kind === "recetas" ? <RecipeSummary /> : <HerbSummary />;
 }

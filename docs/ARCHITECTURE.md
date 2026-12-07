@@ -15,6 +15,7 @@ Una **plataforma multisitio**: un mismo cliente tiene varios negocios y cada uno
 | Purificación, Yakuchil | `productos` | Listas de productos con buscador (aguas, voces sagradas). Yakuchil suma el consejo del día (`modules/advice`) y una portada tipo noticia (`modules/voices`, opción `landing: "news"`). |
 | Katawmgil (inactivo hasta activarlo) | `estrategias` | Estrategias con las que las personas hacen las cosas mal: dos imágenes (portada y la que aparece al pasar el puntero), dificultad (leve, grave, extremo), descripción, ejemplos y la voz sagrada de Yakuchil que la resuelve. `modules/strategies`. |
 | Iqusion (inactivo hasta activarlo) | `diccionario` | Traductor y diccionario del español y otros idiomas al yhwhnez. `modules/dictionary`. En construcción: fase I1 del [ROADMAP](ROADMAP.md). |
+| Hāzsheiel (inactivo hasta activarlo) | `musica` | Música propia para escuchar, con favoritas, historial, descargas sin conexión y letra tipo karaoke. `modules/music`. En construcción: fase M1 del [ROADMAP](ROADMAP.md). |
 | Fropexio (en camino) | `sauna` | Reservas con cupos y turnos, pago de seña online y packs de sesiones. Ver [SAUNA.md](SAUNA.md). |
 | BetaOmega | — | El panel de administración. Es una app instalable (PWA); los sitios públicos no necesitan serlo. |
 
@@ -174,6 +175,8 @@ Hay **dos formas** de guardar, a propósito:
 Regla: todo lo que pertenece a un sitio lleva `site_id` con clave foránea a `sites(id)` y se lee por `siteTable`. Los documentos de `app_data` llevan el id del sitio en la clave, y se acceden por `siteDocument` (`lib/site-table.ts`), que la arma. **Se quedan en `app_data`:** se editan enteros y nunca se consultan por partes, así que una tabla con `site_id` no aporta nada, y moverlos exigiría migrar datos reales. El catálogo y el uso de Ñekurel siguen con clave fija (`catalog`, `usage`) porque hay una sola herboristería; ver el backlog del [ROADMAP](ROADMAP.md).
 
 Fotos: bucket privado `images` de Supabase Storage, servidas por `/api/images/<nombre>`. Los sitios nuevos guardan en una carpeta con su id.
+
+Audio de los sitios de música: bucket **privado** `audio`, con carpeta por sitio. El panel sube cada archivo directo a Supabase con una URL firmada de un solo uso (`platform/storage/server.ts`), porque una función de Vercel no acepta cuerpos de más de 4,5 MB. El sitio público reproduce con URLs firmadas que vencen (fase M1, paso 3).
 
 ## 7. Acceso y sesiones
 

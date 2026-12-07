@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 // Who is signed in on this site, asked once per page load to the site's own /api/cuenta/yo (docs/ROADMAP.md, C2). The public pages are cached
 // HTML, so the person is only known in the browser. Every component that asks shares the same request.
 
-export type SiteAccount = { name: string; adult: boolean };
+/** `picture`: the Google photo's address, or null (the initial stands in). */
+export type SiteAccount = { name: string; adult: boolean; picture?: string | null };
 export type SiteAccountState = { loading: true } | { loading: false; account: SiteAccount | null; signIn: string; profile: string };
 
 let request: Promise<SiteAccountState> | null = null;

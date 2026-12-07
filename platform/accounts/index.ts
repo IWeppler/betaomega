@@ -82,7 +82,12 @@ export function readGoogleCookie(value: string | undefined): { state: string; ve
   try { return { state: match[1], verifier: match[2], target: decodeURIComponent(match[3]) }; } catch { return null; }
 }
 
-export type GoogleProfile = { sub: string; email: string; name: string };
+/** `picture`: the address of the person's Google photo, only when it is one of Google's own (else null). */
+export type GoogleProfile = { sub: string; email: string; name: string; picture: string | null };
+
+/** A Google profile photo's address: https, on googleusercontent.com, short. Anything else is not shown. */
+export const googlePicture = (value: unknown) =>
+  typeof value === "string" && value.length <= 500 && /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\/[^\s"'<>]+$/.test(value) ? value : null;
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/;
 
@@ -92,10 +97,10 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/;
  */
 export function googleProfile(raw: unknown): GoogleProfile | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { sub, email, email_verified: verified, name } = raw as Record<string, unknown>;
+  const { sub, email, email_verified: verified, name, picture } = raw as Record<string, unknown>;
   if (typeof sub !== "string" || !/^[\w-]{1,255}$/.test(sub)) return null;
   if (verified !== true || typeof email !== "string" || email.length > 254 || !EMAIL.test(email)) return null;
-  return { sub, email: email.toLowerCase(), name: typeof name === "string" ? name.trim().replace(/\s+/g, " ").slice(0, 80) : "" };
+  return { sub, email: email.toLowerCase(), name: typeof name === "string" ? name.trim().replace(/\s+/g, " ").slice(0, 80) : "", picture: googlePicture(picture) };
 }
 
 /** Why the sign-in page shows a notice. The values travel in its address (`?error=`), so they are a closed list. */

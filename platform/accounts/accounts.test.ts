@@ -56,7 +56,10 @@ test("la dirección de Google pide PKCE S256 y elegir cuenta", () => {
 
 test("solo se acepta un correo verificado por Google", () => {
   const base = { sub: "1234567890", email: "Ana@Example.com", email_verified: true, name: "  Ana   Pérez " };
-  assert.deepEqual(googleProfile(base), { sub: "1234567890", email: "ana@example.com", name: "Ana Pérez" });
+  assert.deepEqual(googleProfile(base), { sub: "1234567890", email: "ana@example.com", name: "Ana Pérez", picture: null });
+  assert.equal(googleProfile({ ...base, picture: "https://lh3.googleusercontent.com/a/ACg8oc=s96-c" })?.picture, "https://lh3.googleusercontent.com/a/ACg8oc=s96-c");
+  assert.equal(googleProfile({ ...base, picture: "https://example.com/yo.jpg" })?.picture, null, "solo fotos de Google");
+  assert.equal(googleProfile({ ...base, picture: "javascript:alert(1)" })?.picture, null);
   assert.equal(googleProfile({ ...base, email_verified: false }), null);
   assert.equal(googleProfile({ ...base, email_verified: "true" }), null);
   assert.equal(googleProfile({ ...base, email: "sin-arroba" }), null);

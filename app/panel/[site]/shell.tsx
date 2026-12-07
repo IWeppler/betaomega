@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSelectedLayoutSegment } from "next/navigatio
 import { AppWindow, BellRing, ExternalLink, LogOut, Menu, X } from "lucide-react";
 import { api } from "@/app/admin-fields";
 import { productWords } from "@/lib/products";
+import { hasPreview } from "@/lib/sites";
 import { panelKinds } from "./kinds";
 import { EmptyState } from "./list-tools";
 import { SiteContext, usePanel } from "./panel-context";
@@ -96,7 +97,7 @@ export function PanelShell({ site, sites, children }: { site: SiteSummary; sites
       <div className="mt-auto grid gap-0.5 border-t border-line pt-3">
         <Link className={`${navRow} ${navRowCurrent}`} href={`/${site.id}/aplicaciones`} aria-current={current("aplicaciones") ? "page" : undefined} onClick={e => void leave(`/${site.id}/aplicaciones`, e)}><AppWindow {...iconProps} />Aplicaciones</Link>
         <Link className={`${navRow} ${navRowCurrent}`} href={`/${site.id}/avisos`} aria-current={current("avisos") ? "page" : undefined} onClick={e => void leave(`/${site.id}/avisos`, e)}><BellRing {...iconProps} />Avisos al celular</Link>
-        <a className={navRow} href={site.inactive ? `/vista-previa/${site.id}` : site.url} target="_blank" rel="noopener noreferrer"><ExternalLink {...iconProps} />{site.inactive ? "Vista previa" : "Ver sitio"}</a>
+        {(!site.inactive || hasPreview(site.kind)) && <a className={navRow} href={site.inactive ? `/vista-previa/${site.id}` : site.url} target="_blank" rel="noopener noreferrer"><ExternalLink {...iconProps} />{site.inactive ? "Vista previa" : "Ver sitio"}</a>}
         <button className={navRow} onClick={() => void logout()}><LogOut {...iconProps} />Cerrar sesión</button>
       </div>
     </aside>

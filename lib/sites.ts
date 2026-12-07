@@ -1,6 +1,6 @@
 // Types and pure helpers for the public sites. The live registry is the `sites` table (lib/site-registry.ts); this file only holds
 // the seed used when the table is missing or unreachable, so the sites never go down with the database. Keep it free of server-only code.
-export const siteKinds = ["herboristeria", "recetas", "productos", "sauna", "estrategias", "diccionario"] as const;
+export const siteKinds = ["herboristeria", "recetas", "productos", "sauna", "estrategias", "diccionario", "musica"] as const;
 export type SiteKind = (typeof siteKinds)[number];
 /** What the panel calls each kind of site: under the site's name in the switcher and in the Aplicaciones table. */
 export const siteKindLabels: Record<SiteKind, string> = {
@@ -10,7 +10,14 @@ export const siteKindLabels: Record<SiteKind, string> = {
   sauna: "Sauna",
   estrategias: "Estrategias",
   diccionario: "Diccionario",
+  musica: "Música",
 };
+/**
+ * The kinds whose inactive sites can be seen before switching them on, behind the panel's session (app/panel/vista-previa). The panel offers
+ * «Vista previa» only for these: an inactive site of another kind answers nowhere.
+ */
+export const previewKinds: readonly SiteKind[] = ["sauna", "musica"];
+export const hasPreview = (kind: string) => (previewKinds as readonly string[]).includes(kind);
 /** What changes between product sites (kind "productos"). */
 export type ProductSiteOptions = {
   /** What the site calls what it publishes, in lower case. `productWords` (lib/products.ts) builds the phrases. */
@@ -51,6 +58,20 @@ export type StrategySiteOptions = {
   /** Picture in public/ behind every page, with parallax (shared/ui/parallax-backdrop.tsx). Without it, the ground is plain. */
   backdrop?: string;
 };
+/** What changes between music sites (kind "musica", modules/music): today Hāzsheiel, the owner's own songs to listen to. */
+export type MusicSiteOptions = {
+  /**
+   * Accent colour of the public site, which is dark: it must keep 4.5:1 contrast with the dark ground (#0b0b0f), because it is also used as
+   * text there, and buttons filled with it carry dark text.
+   */
+  accent: string;
+  /** Icon files in public/, pre-rendered by scripts/generate-icons.mjs. Without them, /icon draws the site's initial. */
+  icon?: { any: string; maskable: string };
+  /** Social card, 1200 × 630. Without it, the pages share no image. */
+  og?: string;
+  /** The logo as it is, shown at the top of the home page. */
+  logo?: string;
+};
 /** What changes between dictionary sites (kind "diccionario", modules/dictionary): today Iqusion, Spanish and other languages to yhwhnez. */
 export type DictionarySiteOptions = {
   /** Accent colour of the public site. It must keep 4.5:1 contrast with white text. */
@@ -87,6 +108,8 @@ export type Site = {
   strategies?: StrategySiteOptions;
   /** Dictionary sites only. */
   dictionary?: DictionarySiteOptions;
+  /** Music sites only. */
+  music?: MusicSiteOptions;
   /** Left out of the apps page of the panel's host (app/central), though it may be active on its own host. Switched in the panel's Aplicaciones. */
   unlisted?: true;
   /** Being prepared: the panel manages it, the public cannot reach it. Only lib/site-registry.ts's panel functions return such a site. */

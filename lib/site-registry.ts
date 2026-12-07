@@ -1,4 +1,4 @@
-import { type DictionarySiteOptions, findIn, seedSites, siteForHostIn, siteKinds, type ProductSiteOptions, type Site, type SiteKind, type StrategySiteOptions } from "./sites.ts";
+import { type DictionarySiteOptions, findIn, type MusicSiteOptions, seedSites, siteForHostIn, siteKinds, type ProductSiteOptions, type Site, type SiteKind, type StrategySiteOptions } from "./sites.ts";
 import { supabase, SupabaseError } from "./supabase.ts";
 
 // Server-only reads of the `sites` and `site_domains` tables (supabase/schema.sql). The sites never depend on the database being up:
@@ -22,6 +22,7 @@ export function siteFromRow(row: SiteRow): Site | undefined {
     ...(row.kind === "productos" ? { products: row.options as ProductSiteOptions } : {}),
     ...(row.kind === "estrategias" ? { strategies: row.options as StrategySiteOptions } : {}),
     ...(row.kind === "diccionario" ? { dictionary: row.options as DictionarySiteOptions } : {}),
+    ...(row.kind === "musica" ? { music: row.options as MusicSiteOptions } : {}),
     // Before schema.sql adds the column, the seed says which sites stay off the apps page (pattern 3: degrade, do not fall).
     ...(row.listed === false || (row.listed === undefined && findIn(seedSites, row.id)?.unlisted) ? { unlisted: true as const } : {}),
     ...(row.active === false ? { inactive: true as const } : {}),

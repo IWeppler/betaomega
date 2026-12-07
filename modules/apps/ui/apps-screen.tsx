@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { PageHeader } from "@/platform/panel";
+import { hasPreview } from "@/platform/sites";
 import { offerUndo } from "@/shared/ui/undo";
 import { switchedMessage, type AppRow, type AppSwitch } from "../domain/apps";
 
@@ -231,8 +232,8 @@ export function AppsScreen() {
                   </th>
                   <td className="px-4 py-2.5 text-muted">{app.kindLabel}</td>
                   <td className="px-4 py-2.5 max-sm:hidden">
-                    {/* An app that is off does not answer at its address; only the sauna has a preview behind the session (/vista-previa). */}
-                    {app.active || app.kind === "sauna" ? (
+                    {/* An app that is off does not answer at its address; some kinds have a preview behind the session (/vista-previa, previewKinds). */}
+                    {app.active || hasPreview(app.kind) ? (
                       <a
                         href={app.active ? app.url : `/vista-previa/${app.id}`}
                         target="_blank"

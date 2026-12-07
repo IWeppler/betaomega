@@ -21,6 +21,8 @@ Por ahora casi todo es una **fachada**: reexporta el código legado sin moverlo,
 
 | `platform/notifications` | Cliente y servidor | Avisos del panel ([tareas-notificaciones.md](../docs/tareas-notificaciones.md)): eventos, textos y enlaces, filtro por sitio y códigos para vincular Telegram. Código propio y puro, como `money`. `@/platform/notifications/server` (servidor): `notify()` para avisar después de responder y `sendNotice()` para mandar ya. |
 
+| `@/platform/storage/server` | Servidor | Archivos privados de un sitio en Supabase Storage (hoy el bucket `audio` de Expresión): `signedUploadUrl` (el navegador sube directo, sin pasar por una función de Vercel), `storedFile` y `removeFiles`. Toda ruta tiene que empezar con la carpeta del sitio. |
+
 Se agrega a una fachada lo que un módulo necesite cuando lo necesite.
 
 **Cuidado con `@/platform/panel`.** `PageHeader` vive en `shell.tsx`, que importa `kinds.tsx`, que importa el `panel.tsx` de cada módulo. Eso cierra un ciclo, así que `panel.tsx` no puede usar nada de esta fachada mientras se carga, solo dentro de sus funciones. Los tipos no cuentan, porque desaparecen al compilar. Lo mismo vale para lo que `panel.tsx` importe, como el proveedor del módulo. Con el sauna registrado se comprobó que el ciclo no molesta mientras se cumpla esta regla.

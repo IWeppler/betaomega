@@ -2673,6 +2673,9 @@ $$;
 
 revoke execute on function public.account_sign_in_google(text, text, text) from public, anon, authenticated;
 grant execute on function public.account_sign_in_google(text, text, text) to service_role;
+-- The person's Google photo, for the sites' person icon: saved at every Google sign-in, only an address of Google's own.
+alter table public.accounts add column if not exists picture text
+  check (picture is null or (char_length(picture) <= 500 and picture ~ '^https://[a-z0-9-]+\.googleusercontent\.com/'));
 -- Fin de las cuentas de visitantes.
 
 -- Iqusion (modules/dictionary): translator and dictionary from Spanish and other languages to yhwhnez. Phase I1 of docs/ROADMAP.md: this step
@@ -2738,3 +2741,229 @@ update public.sites set panel_icon = '/icons/iqusion-icon-64.png' where id = 'iq
 update public.sites set options = options || '{"accent": "#25769B", "backdrop": "/iqusion-fondo.jpeg"}'::jsonb where id = 'iqusion';
 -- The backdrop sways in depth (shared/ui/depth-picture.tsx) after its depth map, made with scripts/make-depth-map.mjs.
 update public.sites set options = options || '{"backdropDepth": "/iqusion-fondo-depth.webp"}'::jsonb where id = 'iqusion';
+
+-- Hāzsheiel (modules/music): the owner's own music, to listen to, with favourites, listening history and karaoke lyrics. Phase M1 of
+-- docs/ROADMAP.md: this step only registers the site; albums, songs and the audio bucket come in step 2. Born inactive, like Iqusion: the panel
+-- manages it and the public cannot reach it until it is switched on in the panel (Aplicaciones). Left out of lib/sites.ts on purpose.
+-- Accent #798bf1, the owner's choice: 6.3:1 against the dark ground, so it is used as text there, and buttons filled with it carry dark text
+-- (white on it would only reach 3.1:1).
+insert into public.sites (id, kind, name, url, catalog_key, panel_icon, options, active, position) values
+  ('expresion', 'musica', 'Hāzsheiel', 'https://expresion.vercel.app', null, null, '{"accent":"#798bf1"}', false, 7)
+on conflict (id) do nothing;
+insert into public.site_domains (domain, site_id) values
+  ('expresion.vercel.app', 'expresion'), ('expresion.localhost', 'expresion')
+on conflict (domain) do nothing;
+-- A database that already ran this section with the first, provisional accent gets the owner's.
+update public.sites set options = options || '{"accent":"#798bf1"}'::jsonb where id = 'expresion' and options->>'accent' = '#7c3aed';
+-- The site was first called «Expresión» (decided on 2026-12-07): a database that already has it takes the new name. The id and the address keep
+-- «expresion»: the audio files live in that folder of the bucket.
+update public.sites set name = 'Hāzsheiel' where id = 'expresion' and name = 'Expresión';
+-- Fin de Hāzsheiel (registro del sitio).
+
+-- Catálogo de Hāzsheiel (modules/music). Phase M1, step 2 of docs/ROADMAP.md: artists, albums, categories and songs, each row of one site. Artist
+-- and album are stored even while there is one of each (the owner's decision, 2026-12-07). A song can be in several categories from the start.
+-- The limits repeat musicLimits of modules/music/domain/catalog.ts (a test keeps them equal). Only the server (secret key) reads and writes.
+create table if not exists public.music_artists (
+  id uuid primary key default gen_random_uuid(),
+  site_id text not null references public.sites (id),
+  name text not null check (char_length(name) between 1 and 80),
+  slug text not null check (slug ~ '^[a-z0-9-]{1,60}$'),
+  revision integer not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.music_artists enable row level security;
+revoke all on public.music_artists from anon, authenticated;
+create unique index if not exists music_artists_name on public.music_artists (site_id, lower(name));
+create unique index if not exists music_artists_slug on public.music_artists (site_id, slug);
+
+create table if not exists public.music_albums (
+  id uuid primary key default gen_random_uuid(),
+  site_id text not null references public.sites (id),
+  artist_id uuid not null references public.music_artists (id) on delete restrict,
+  title text not null check (char_length(title) between 1 and 120),
+  slug text not null check (slug ~ '^[a-z0-9-]{1,60}$'),
+  cover text not null default '',
+  year integer check (year between 1900 and 2100),
+  position integer not null default 0,
+  revision integer not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.music_albums enable row level security;
+revoke all on public.music_albums from anon, authenticated;
+create unique index if not exists music_albums_title on public.music_albums (site_id, artist_id, lower(title));
+create unique index if not exists music_albums_slug on public.music_albums (site_id, slug);
+
+create table if not exists public.music_categories (
+  id uuid primary key default gen_random_uuid(),
+  site_id text not null references public.sites (id),
+  name text not null check (char_length(name) between 1 and 80),
+  slug text not null check (slug ~ '^[a-z0-9-]{1,60}$'),
+  position integer not null default 0,
+  revision integer not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.music_categories enable row level security;
+revoke all on public.music_categories from anon, authenticated;
+create unique index if not exists music_categories_name on public.music_categories (site_id, lower(name));
+create unique index if not exists music_categories_slug on public.music_categories (site_id, slug);
+
+-- A published song has its audio (the private bucket «audio», below) and its duration; a draft may wait for them. The lyrics, in LRC with
+-- times, come in step 6 of the phase.
+create table if not exists public.music_tracks (
+  id uuid primary key default gen_random_uuid(),
+  site_id text not null references public.sites (id),
+  album_id uuid not null references public.music_albums (id) on delete restrict,
+  track_number integer check (track_number between 1 and 999),
+  title text not null check (char_length(title) between 1 and 120),
+  slug text not null check (slug ~ '^[a-z0-9-]{1,60}$'),
+  duration_seconds integer check (duration_seconds between 1 and 7200),
+  audio_path text check (audio_path ~ '^[a-z0-9-]+/[0-9a-f-]{36}\.(mp3|m4a)$'),
+  lyrics text not null default '' check (char_length(lyrics) <= 20000),
+  published boolean not null default false,
+  revision integer not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint music_tracks_published_audio check (not published or (audio_path is not null and duration_seconds is not null))
+);
+alter table public.music_tracks enable row level security;
+revoke all on public.music_tracks from anon, authenticated;
+create unique index if not exists music_tracks_slug on public.music_tracks (site_id, slug);
+create index if not exists music_tracks_album on public.music_tracks (album_id);
+
+create table if not exists public.music_track_categories (
+  site_id text not null references public.sites (id),
+  track_id uuid not null references public.music_tracks (id) on delete cascade,
+  category_id uuid not null references public.music_categories (id) on delete cascade,
+  primary key (track_id, category_id)
+);
+alter table public.music_track_categories enable row level security;
+revoke all on public.music_track_categories from anon, authenticated;
+create index if not exists music_track_categories_category on public.music_track_categories (category_id);
+
+-- Private bucket for the songs (decision of 2026-12-07): the panel uploads straight to it with a signed upload URL (a Vercel function takes no
+-- body over 4.5 MB), and the public site plays each song with a signed URL that expires. Up to 30 MB, MP3 or M4A only.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('audio', 'audio', false, 31457280, array['audio/mpeg', 'audio/mp4'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+-- Fin del catálogo de Hāzsheiel.
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Escuchas y favoritas de Hāzsheiel (modules/music; docs/ROADMAP.md, M1 pasos 3 y 4). The browser never gets a song's address from the catalogue:
+-- it asks the server for each song (music_stream_grant), which notes the request and answers a signed URL. A play counts only on top of one of those
+-- requests (music_record_play), so nothing the browser sends can inflate the counter.
+
+-- A song's own cover; empty uses its album's.
+alter table public.music_tracks add column if not exists cover text not null default '' check (cover = '' or cover ~ '^/api/images/[a-z0-9/-]+\.webp$');
+
+create table if not exists public.music_favorites (
+  site_id text not null references public.sites (id),
+  account_id uuid not null references public.accounts (id) on delete cascade,
+  track_id uuid not null references public.music_tracks (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (site_id, account_id, track_id)
+);
+alter table public.music_favorites enable row level security;
+revoke all on public.music_favorites from anon, authenticated;
+create index if not exists music_favorites_track on public.music_favorites (track_id);
+
+-- Each signed URL handed out, by listener (a keyed hash of the account or of the address): the limit per hour and the proof that a play was heard.
+create table if not exists public.music_stream_grants (
+  id bigint generated always as identity primary key,
+  site_id text not null references public.sites (id),
+  track_id uuid not null references public.music_tracks (id) on delete cascade,
+  listener text not null check (char_length(listener) = 32),
+  created_at timestamptz not null default now()
+);
+alter table public.music_stream_grants enable row level security;
+revoke all on public.music_stream_grants from anon, authenticated;
+create index if not exists music_stream_grants_listener on public.music_stream_grants (site_id, listener, created_at desc);
+
+create table if not exists public.music_plays (
+  id bigint generated always as identity primary key,
+  site_id text not null references public.sites (id),
+  track_id uuid not null references public.music_tracks (id) on delete cascade,
+  account_id uuid references public.accounts (id) on delete set null,
+  listener text not null check (char_length(listener) = 32),
+  played_at timestamptz not null default now()
+);
+alter table public.music_plays enable row level security;
+revoke all on public.music_plays from anon, authenticated;
+create index if not exists music_plays_site on public.music_plays (site_id, played_at desc);
+create index if not exists music_plays_listener on public.music_plays (site_id, listener, track_id, played_at desc);
+
+-- Hands out one song to a listener: 'missing' when it is not published with its audio, 'limit' past p_limit requests in the last hour, else 'ok'
+-- with the audio's path (the server signs it), its length and its lyrics. A listener's requests older than a day are dropped on the way.
+create or replace function public.music_stream_grant(p_site text, p_track uuid, p_listener text, p_limit integer)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  song record;
+begin
+  select t.audio_path, t.duration_seconds, t.lyrics into song
+    from public.music_tracks t where t.site_id = p_site and t.id = p_track and t.published and t.audio_path is not null;
+  if not found then return jsonb_build_object('status', 'missing'); end if;
+  delete from public.music_stream_grants g where g.site_id = p_site and g.listener = p_listener and g.created_at < now() - interval '1 day';
+  if (select count(*) from (select 1 from public.music_stream_grants g
+        where g.site_id = p_site and g.listener = p_listener and g.created_at > now() - interval '1 hour' limit p_limit) recent) >= p_limit then
+    return jsonb_build_object('status', 'limit');
+  end if;
+  insert into public.music_stream_grants (site_id, track_id, listener) values (p_site, p_track, p_listener);
+  return jsonb_build_object('status', 'ok', 'audio_path', song.audio_path, 'duration', song.duration_seconds, 'lyrics', song.lyrics);
+end;
+$$;
+
+-- Counts a play when the listener asked for the song at least 30 seconds ago (half of a shorter one) and no longer than its length plus ten
+-- minutes ago, and that request has not counted yet: one play per request, whatever the browser sends.
+create or replace function public.music_record_play(p_site text, p_track uuid, p_listener text, p_account uuid)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  length_seconds integer;
+  granted timestamptz;
+begin
+  select t.duration_seconds into length_seconds from public.music_tracks t where t.site_id = p_site and t.id = p_track and t.published;
+  if length_seconds is null then return false; end if;
+  select max(g.created_at) into granted from public.music_stream_grants g
+    where g.site_id = p_site and g.listener = p_listener and g.track_id = p_track
+      and g.created_at <= now() - make_interval(secs => least(30, length_seconds / 2.0))
+      and g.created_at >= now() - make_interval(secs => length_seconds + 600);
+  if granted is null then return false; end if;
+  if exists (select 1 from public.music_plays p
+      where p.site_id = p_site and p.listener = p_listener and p.track_id = p_track and p.played_at >= granted) then
+    return false;
+  end if;
+  insert into public.music_plays (site_id, track_id, account_id, listener) values (p_site, p_track, p_account, p_listener);
+  return true;
+end;
+$$;
+
+-- The most played songs of the last p_days: [{ "track_id": "…", "plays": n }], the most played first.
+create or replace function public.music_top_tracks(p_site text, p_days integer, p_limit integer)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object('track_id', t.track_id, 'plays', t.plays) order by t.plays desc), '[]'::jsonb)
+  from (select p.track_id, count(*) as plays from public.music_plays p
+          where p.site_id = p_site and p.played_at > now() - make_interval(days => p_days)
+          group by p.track_id order by count(*) desc limit p_limit) t;
+$$;
+
+revoke execute on function public.music_stream_grant(text, uuid, text, integer) from public, anon, authenticated;
+revoke execute on function public.music_record_play(text, uuid, text, uuid) from public, anon, authenticated;
+revoke execute on function public.music_top_tracks(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.music_stream_grant(text, uuid, text, integer) to service_role;
+grant execute on function public.music_record_play(text, uuid, text, uuid) to service_role;
+grant execute on function public.music_top_tracks(text, integer, integer) to service_role;
+-- Fin de las escuchas y favoritas de Hāzsheiel.

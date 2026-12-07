@@ -2,7 +2,7 @@
 
 Fropexio es un sitio de reservas con cupos, pago de seña online, packs de sesiones, códigos y políticas de cancelación. Es el primer sitio de tipo `sauna` (id `fropexio`) y el primero que guarda **datos de personas y dinero**; por eso tiene sus propios patrones (11 a 15 de [PATTERNS.md](PATTERNS.md)).
 
-El orden de construcción está en [ROADMAP.md](ROADMAP.md) (fases S1 a S7). Este archivo define **qué** se construye. El modelo de datos de §5 quedó confirmado en la fase S1 y está en `supabase/schema.sql`. Las tablas ya existen en la base, pero **las funciones SQL todavía no corrieron completas con datos**: solo se probaron sus caminos de rechazo ([ROADMAP.md](ROADMAP.md), registro de S2).
+El orden de construcción está en [ROADMAP.md](ROADMAP.md) (fases S1 a S7). Este archivo define **qué** se construye. El modelo de datos de §5 quedó confirmado en la fase S1 y está en `supabase/schema.sql`. Las tablas ya existen en la base, pero **las funciones SQL todavía no corrieron completas con datos**: solo se probaron sus caminos de rechazo ([archivo/registro-hasta-2026-12.md](archivo/registro-hasta-2026-12.md), entrada de S2).
 
 ## 1. Decisiones tomadas
 

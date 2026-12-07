@@ -292,6 +292,87 @@
     --font-display: var(--font-dictionary-text), system-ui, sans-serif;
     --font-text: var(--font-dictionary-text), system-ui, sans-serif;
   }
+  /* Music sites (Hāzsheiel): dark, like a player, so the covers stand out. The accent comes from sites.options. */
+  [data-theme="musica"] {
+    color-scheme: dark;
+    --color-bg: #0b0b0f;
+    --color-surface: #15151b;
+    --color-sidebar: #15151b;
+    --color-surface-sidebar: #26262f;
+    --color-sunken: #1d1d25;
+    --color-ink: #f5f5f7;
+    --color-muted: #a3a3b2;
+    --color-line: #26262f;
+    --color-line-strong: #3a3a46;
+    /* The accent is light (#798bf1): it reads as text on the dark ground, and what is filled with it carries dark text. */
+    --color-accent-text: var(--color-accent);
+    --color-accent-hover: color-mix(in srgb, var(--color-accent) 85%, white);
+    --color-accent-ink: #0b0b0f;
+    --color-accent-soft: color-mix(in srgb, var(--color-accent) 22%, #0b0b0f);
+    --color-accent-wash: color-mix(in srgb, var(--color-accent) 35%, #0b0b0f);
+    --color-focus: var(--color-accent);
+    --radius-card: 16px;
+    --radius-field: 12px;
+    --font-display: var(--font-music), system-ui, sans-serif;
+    --font-text: var(--font-music), system-ui, sans-serif;
+  }
+  /* The ground past the page's end (overscroll) and behind it is dark too. */
+  body:has([data-theme="musica"]) {
+    background: #0b0b0f;
+  }
+  /* Scrollbars of a music site: thin, rounded, quiet grey on the dark ground, lighter under the pointer. The page's own bar is the document's,
+     so it is styled from html; the inner ones (lyrics, lists, rows of cards) take the theme's ink. scrollbar-color for Chrome and Firefox,
+     the ::-webkit-scrollbar parts for Safari (Chrome ignores them once scrollbar-color is set). */
+  html:has([data-theme="musica"]) {
+    scrollbar-color: #3a3a46 #0b0b0f;
+    scrollbar-gutter: stable;
+  }
+  [data-theme="musica"],
+  [data-theme="musica"] * {
+    scrollbar-width: thin;
+  }
+  [data-theme="musica"] {
+    scrollbar-color: color-mix(in srgb, var(--color-ink) 24%, transparent) transparent;
+  }
+  html:has([data-theme="musica"])::-webkit-scrollbar {
+    width: 12px;
+    background: #0b0b0f;
+  }
+  html:has([data-theme="musica"])::-webkit-scrollbar-thumb {
+    border: 3px solid #0b0b0f;
+    border-radius: 999px;
+    background: #3a3a46;
+  }
+  html:has([data-theme="musica"])::-webkit-scrollbar-thumb:hover {
+    background: #5a5a68;
+  }
+  [data-theme="musica"] ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+  }
+  [data-theme="musica"] ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-ink) 24%, transparent) padding-box;
+  }
+  [data-theme="musica"] ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+  [data-theme="musica"] ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/* The bars of the song that plays on a music site (modules/music/ui/listen/pieces.tsx). */
+@keyframes music-eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
 
 @keyframes arrive {

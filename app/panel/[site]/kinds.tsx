@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { BookOpenText, ChartLine, FlaskConical, LayoutGrid, Leaf, MessageSquareText, Package, ScrollText, Settings, Store, Tag, type LucideIcon } from "lucide-react";
 import type { Site, SiteKind } from "@/lib/sites";
 import { dictionaryPanel } from "@/modules/dictionary/panel";
+import { musicPanel } from "@/modules/music/panel";
 import { saunaPanel } from "@/modules/sauna/panel";
 import { strategiesPanel } from "@/modules/strategies/panel";
 import { CatalogProvider } from "./catalog-context";
@@ -69,4 +70,5 @@ export const panelKinds: Record<SiteKind, PanelKind> = {
   sauna: { sections: [summary, ...saunaPanel.sections], provider: saunaPanel.provider },
   estrategias: { sections: [summary, ...strategiesPanel.sections], provider: strategiesPanel.provider },
   diccionario: { sections: [summary, ...dictionaryPanel.sections], provider: dictionaryPanel.provider },
+  musica: { sections: [summary, ...musicPanel.sections], provider: musicPanel.provider },
 };

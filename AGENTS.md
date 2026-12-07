@@ -18,6 +18,7 @@ Plataforma multisitio: varios sitios públicos y un panel central, en una sola a
 4. `docs/DESIGN-SYSTEM.md`: interfaz (Tailwind, tokens, temas). Si la tarea toca pantallas.
 5. `docs/ROADMAP.md`: qué está hecho, qué sigue y cómo registrar el avance.
 6. `docs/SAUNA.md`: solo si la tarea es del sitio de reservas.
+7. `docs/NUEVO-SITIO.md`: solo si la tarea es crear un sitio o una app nueva. Es la lista de los archivos que hay que tocar y alcanza para no leer el resto del código.
 
 Reglas que no se negocian (el detalle está en `docs/CONVENTIONS.md`):
 
