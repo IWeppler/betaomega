@@ -11,9 +11,10 @@ assert.ok(start !== -1 && end > start, "falta la sección de Hāzsheiel en schem
 const section = schema.slice(start, end);
 
 test("Hāzsheiel nace inactivo, como sitio de música, con su dirección y la local", () => {
-  assert.match(section, /\('expresion', 'musica', 'Hāzsheiel', 'https:\/\/expresion\.vercel\.app', null, null, '\{"accent":"#798bf1"\}', false, \d+\)/);
+  assert.match(section, /\('expresion', 'musica', 'Hāzsheiel', 'https:\/\/hazsheiel\.vercel\.app', null, null, '\{"accent":"#798bf1"\}', false, \d+\)/);
   assert.match(section, /on conflict \(id\) do nothing;/);
-  assert.ok(section.includes("('expresion.vercel.app', 'expresion'), ('expresion.localhost', 'expresion')"));
+  assert.ok(section.includes("('hazsheiel.vercel.app', 'expresion'), ('hazsheiel.localhost', 'expresion')"));
+  assert.ok(section.includes("delete from public.site_domains where site_id = 'expresion' and domain in ('expresion.vercel.app', 'expresion.localhost');"), "una base vieja pierde la dirección provisoria");
   assert.match(section, /on conflict \(domain\) do nothing;/);
 });
 

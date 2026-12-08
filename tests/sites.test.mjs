@@ -52,7 +52,7 @@ test('un sitio de diccionario lleva sus opciones y no las de otros tipos', async
 
 test('un sitio de música lleva sus opciones y no las de otros tipos', async () => {
   const { siteFromRow } = await import('../lib/site-registry.ts');
-  const site = siteFromRow({ id: 'expresion', kind: 'musica', name: 'Hāzsheiel', url: 'https://expresion.vercel.app', catalog_key: null, panel_icon: null, options: { accent: '#7c3aed' }, site_domains: [{ domain: 'expresion.vercel.app' }], active: false });
+  const site = siteFromRow({ id: 'expresion', kind: 'musica', name: 'Hāzsheiel', url: 'https://hazsheiel.vercel.app', catalog_key: null, panel_icon: null, options: { accent: '#7c3aed' }, site_domains: [{ domain: 'hazsheiel.vercel.app' }], active: false });
   assert.equal(site.kind, 'musica');
   assert.deepEqual(site.music, { accent: '#7c3aed' });
   assert.equal('dictionary' in site, false);

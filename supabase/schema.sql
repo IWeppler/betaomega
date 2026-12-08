@@ -2748,16 +2748,19 @@ update public.sites set options = options || '{"backdropDepth": "/iqusion-fondo-
 -- Accent #798bf1, the owner's choice: 6.3:1 against the dark ground, so it is used as text there, and buttons filled with it carry dark text
 -- (white on it would only reach 3.1:1).
 insert into public.sites (id, kind, name, url, catalog_key, panel_icon, options, active, position) values
-  ('expresion', 'musica', 'Hāzsheiel', 'https://expresion.vercel.app', null, null, '{"accent":"#798bf1"}', false, 7)
+  ('expresion', 'musica', 'Hāzsheiel', 'https://hazsheiel.vercel.app', null, null, '{"accent":"#798bf1"}', false, 7)
 on conflict (id) do nothing;
 insert into public.site_domains (domain, site_id) values
-  ('expresion.vercel.app', 'expresion'), ('expresion.localhost', 'expresion')
+  ('hazsheiel.vercel.app', 'expresion'), ('hazsheiel.localhost', 'expresion')
 on conflict (domain) do nothing;
 -- A database that already ran this section with the first, provisional accent gets the owner's.
 update public.sites set options = options || '{"accent":"#798bf1"}'::jsonb where id = 'expresion' and options->>'accent' = '#7c3aed';
--- The site was first called «Expresión» (decided on 2026-12-07): a database that already has it takes the new name. The id and the address keep
+-- The site was first called «Expresión» (decided on 2026-12-07): a database that already has it takes the new name and the new address,
+-- hazsheiel.vercel.app (and hazsheiel.localhost), and loses the old ones, which were never public (the site was born inactive). The id keeps
 -- «expresion»: the audio files live in that folder of the bucket.
 update public.sites set name = 'Hāzsheiel' where id = 'expresion' and name = 'Expresión';
+update public.sites set url = 'https://hazsheiel.vercel.app' where id = 'expresion' and url = 'https://expresion.vercel.app';
+delete from public.site_domains where site_id = 'expresion' and domain in ('expresion.vercel.app', 'expresion.localhost');
 -- Fin de Hāzsheiel (registro del sitio).
 
 -- Catálogo de Hāzsheiel (modules/music). Phase M1, step 2 of docs/ROADMAP.md: artists, albums, categories and songs, each row of one site. Artist
