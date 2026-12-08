@@ -6,6 +6,7 @@ import { publicRevalidate, publicTags } from "@/platform/sites/server";
 import { signedDownloadUrl } from "@/platform/storage/server";
 import { demoLimit, type PublicCatalog, type PublicTrack } from "../domain/player";
 import { readCatalog } from "./catalog";
+import { markDemo } from "./metrics";
 
 // Server-only access to what the public site of a music site reads and writes (supabase/schema.sql, «Escuchas y favoritas de Hāzsheiel»):
 // the published catalogue, each song's signed address, the plays and the favourites.
@@ -77,7 +78,11 @@ export async function grantStream(siteId: string, trackId: string, listener: str
   if (grant.status === "limit") return { status: "limit" };
   if (grant.status !== "ok" || !grant.audio_path || !grant.duration) return { status: "missing" };
   const demo = signedIn ? null : demoLimit(grant.duration);
-  const url = await signedDownloadUrl("audio", siteId, grant.audio_path, demo === null ? grant.duration + 600 : 120);
+  // A demo is noted for the panel's metrics on the way, alongside the signing; noting it never fails the song.
+  const [url] = await Promise.all([
+    signedDownloadUrl("audio", siteId, grant.audio_path, demo === null ? grant.duration + 600 : 120),
+    demo === null ? null : markDemo(siteId, trackId, listener, "demo"),
+  ]);
   return { status: "ok", url, lyrics: grant.lyrics ?? "", demo };
 }
 

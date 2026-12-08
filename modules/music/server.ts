@@ -5,5 +5,6 @@ export {
   removeTrack,
 } from "./api/catalog";
 export { readCatalog } from "./data/catalog";
-export { getFavorites, getStream, postPlay, putFavorite } from "./api/listening";
+export { getFavorites, getStream, postDemo, postPlay, putFavorite } from "./api/listening";
+export { getMetrics } from "./api/metrics";
 export { publicCatalog, publicSong } from "./data/listening";

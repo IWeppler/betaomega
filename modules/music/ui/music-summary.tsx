@@ -11,7 +11,6 @@ const coming = [
   "Favoritas e historial de escuchas con la cuenta de cada persona.",
   "Descargar canciones para escucharlas sin conexión.",
   "Letra sincronizada tipo karaoke.",
-  "Escuchas por canción y por categoría.",
 ];
 
 /** The summary page of a music site: how many songs there are, which ones wait for something, and what comes next. */

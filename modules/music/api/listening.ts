@@ -2,7 +2,9 @@ import { siteAccountOf } from "@/platform/accounts/server";
 import { isAdmin, sameOrigin } from "@/platform/auth/server";
 import { getPanelSite, getSite } from "@/platform/sites/server";
 import { isMusicId } from "../domain/catalog";
+import { cleanDemoEvent } from "../domain/metrics";
 import { favoritesOf, grantStream, listenerOf, recordPlay, setFavorite } from "../data/listening";
+import { markDemo, markDemoReturn } from "../data/metrics";
 
 // What the public site of a music site asks while someone listens (docs/PATTERNS.md, pattern 8): each song's signed address, the plays and the
 // favourites. Listening needs no account; favourites do. Writes need the same origin. Nothing here is cached.
@@ -96,4 +98,26 @@ export async function putFavorite(request: Request, context: SiteContext) {
     if (error instanceof Error && error.message.includes("23503")) return fail(404, "Esta canción ya no está disponible.");
     return failure(error, "guardar tu favorita");
   }
+}
+
+/**
+ * POST { kind, trackId }: the demo's invitation opened ("invite", counted only on top of a demo the server handed this listener minutes ago), or
+ * the person came back from it signed in ("return", needs the account; the base decides whether it is new). `{ counted }`; counting never fails
+ * the page.
+ */
+export async function postDemo(request: Request, context: SiteContext) {
+  if (!sameOrigin(request)) return fail(403, "Origen no permitido.");
+  const site = await listeningSite(context);
+  if (!site) return fail(404, "Sitio no encontrado.");
+  try {
+    const text = await request.text();
+    if (text.length > 300) return fail(413, "Datos demasiado largos.");
+    let event;
+    try { event = cleanDemoEvent(JSON.parse(text)); } catch { return fail(400, "Datos inválidos."); }
+    const account = await siteAccountOf(request, site.id);
+    const listener = listenerOf(account?.id ?? null, addressOf(request));
+    if (event.kind === "invite") return Response.json({ counted: await markDemo(site.id, event.trackId, listener, "invite") }, { headers: noStore });
+    if (!account) return fail(401, "Ingresá primero.");
+    return Response.json({ counted: await markDemoReturn(site.id, event.trackId, account.id, listener) !== null }, { headers: noStore });
+  } catch (error) { return failure(error, "contar la demo"); }
 }

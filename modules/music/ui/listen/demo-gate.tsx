@@ -1,17 +1,39 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { demoReturnParam } from "../../domain/metrics";
 import { demoSeconds } from "../../domain/player";
 import { Cover } from "./pieces";
 import { usePlayer } from "./player";
 
 /**
  * When a demo ends (no account: the first 20 seconds of a song), an invitation to sign up or sign in, which come back to this very page. «Ahora
- * no» closes it; the demo can be heard again.
+ * no» closes it; the demo can be heard again. For the panel's metrics it reports that the invitation opened and, when the person comes back
+ * signed in (the return address carries the song), that too; the server decides what counts.
  */
 export function DemoGate() {
-  const { demoEnded, closeDemo, current, account } = usePlayer();
+  const { demoEnded, closeDemo, current, account, siteId } = usePlayer();
   const first = useRef<HTMLAnchorElement>(null);
+
+  const report = useCallback((kind: "invite" | "return", trackId: string) => {
+    void fetch(`/api/sites/${siteId}/music/demo`, {
+      method: "POST", keepalive: true, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, trackId }),
+    }).catch(() => undefined);
+  }, [siteId]);
+
+  const invited = current && demoEnded ? current.id : null;
+  useEffect(() => { if (invited) report("invite", invited); }, [invited, report]);
+
+  // Back from the invitation: counted once the account is known, and the mark leaves the address so a reload or a shared link does not repeat it.
+  useEffect(() => {
+    if (account.loading) return;
+    const url = new URL(window.location.href);
+    const trackId = url.searchParams.get(demoReturnParam);
+    if (!trackId) return;
+    if (account.account) report("return", trackId);
+    url.searchParams.delete(demoReturnParam);
+    window.history.replaceState(window.history.state, "", url);
+  }, [account, report]);
 
   useEffect(() => {
     if (!demoEnded) return;
@@ -23,7 +45,9 @@ export function DemoGate() {
   }, [demoEnded, closeDemo]);
 
   if (!demoEnded || !current || account.loading) return null;
-  const back = { volver: window.location.href };
+  const target = new URL(window.location.href);
+  target.searchParams.set(demoReturnParam, current.id);
+  const back = { volver: target.href };
   const signUp = `${account.signIn}?${new URLSearchParams({ modo: "registro", ...back })}`;
   const signIn = `${account.signIn}?${new URLSearchParams(back)}`;
   return <div className="fixed inset-0 z-[60] grid place-items-end bg-black/70 p-3 backdrop-blur-sm sm:place-items-center" onClick={event => { if (event.target === event.currentTarget) closeDemo(); }}>

@@ -28,3 +28,13 @@ export function Notice({ children, tone = "danger" }: { children: ReactNode; ton
     ? <p role="alert" className="m-0 rounded-field border border-danger bg-surface px-3 py-2 text-danger">{children}</p>
     : <p className="m-0 rounded-field border border-warn-line bg-warn-bg px-3 py-2 text-warn-ink">{children}</p>;
 }
+
+export function Card({ children, className = "", label }: { children: ReactNode; className?: string; label?: string }) {
+  return <section aria-label={label} className={`rounded-card border border-line bg-surface p-4 ${className}`}>{children}</section>;
+}
+
+/** One of a row of mutually exclusive choices (the metrics' period). */
+export function Choice({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" aria-pressed={pressed} onClick={onClick}
+    className="inline-flex min-h-control items-center rounded-control border border-line px-3.5 font-semibold text-muted transition-colors hover:bg-sunken aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white">{children}</button>;
+}

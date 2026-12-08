@@ -2970,3 +2970,136 @@ grant execute on function public.music_stream_grant(text, uuid, text, integer) t
 grant execute on function public.music_record_play(text, uuid, text, uuid) to service_role;
 grant execute on function public.music_top_tracks(text, integer, integer) to service_role;
 -- Fin de las escuchas y favoritas de Hāzsheiel.
+
+-- Métricas de Hāzsheiel (modules/music; docs/ROADMAP.md, M1 paso 7). The plays already say which songs, albums and categories are heard. What
+-- they cannot say is how the 20-second demo works (a play counts at 30 seconds, so a demo never does): that is music_demo_events, one row per
+-- listener, song, kind and day, so a repeat on the same day counts once. demo: a person without an account was handed a song (the server, on its
+-- own request); invite: the demo reached its end and the invitation to sign up opened (counted only on top of a demo handed out in the last ten
+-- minutes); signup or signin: someone came back from that invitation with an account, once per account ever, and the account's age (not the
+-- browser) decides whether it was new.
+create table if not exists public.music_demo_events (
+  site_id text not null references public.sites (id),
+  track_id uuid not null references public.music_tracks (id) on delete cascade,
+  listener text not null check (char_length(listener) = 32),
+  kind text not null check (kind in ('demo', 'invite', 'signup', 'signin')),
+  day date not null,
+  created_at timestamptz not null default now(),
+  primary key (site_id, kind, listener, track_id, day)
+);
+alter table public.music_demo_events enable row level security;
+revoke all on public.music_demo_events from anon, authenticated;
+create index if not exists music_demo_events_day on public.music_demo_events (site_id, day desc);
+
+-- Notes a demo ('demo') or its invitation ('invite') for one listener and song, today (Argentina's day). Answers whether it was new.
+create or replace function public.music_demo_mark(p_site text, p_track uuid, p_listener text, p_kind text)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  added integer;
+begin
+  if p_kind not in ('demo', 'invite') then return false; end if;
+  if p_kind = 'invite' and not exists (select 1 from public.music_stream_grants g
+      where g.site_id = p_site and g.listener = p_listener and g.track_id = p_track and g.created_at >= now() - interval '10 minutes') then
+    return false;
+  end if;
+  insert into public.music_demo_events (site_id, track_id, listener, kind, day)
+    select p_site, t.id, p_listener, p_kind, (now() at time zone 'America/Argentina/Buenos_Aires')::date
+      from public.music_tracks t where t.site_id = p_site and t.id = p_track and t.published
+  on conflict do nothing;
+  get diagnostics added = row_count;
+  return added > 0;
+end;
+$$;
+
+-- Someone came back from the demo's invitation signed in: 'signup' when the account is at most two hours old, else 'signin'. Once per account
+-- (its listener) on the site, whatever the song. Answers the kind noted, or null when it was not.
+create or replace function public.music_demo_conversion(p_site text, p_track uuid, p_account uuid, p_listener text)
+returns text
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  born timestamptz;
+  noted text;
+begin
+  select a.created_at into born from public.accounts a where a.id = p_account and a.anonymized_at is null;
+  if born is null then return null; end if;
+  if exists (select 1 from public.music_demo_events e where e.site_id = p_site and e.listener = p_listener and e.kind in ('signup', 'signin')) then
+    return null;
+  end if;
+  noted := case when born >= now() - interval '2 hours' then 'signup' else 'signin' end;
+  insert into public.music_demo_events (site_id, track_id, listener, kind, day)
+    select p_site, t.id, p_listener, noted, (now() at time zone 'America/Argentina/Buenos_Aires')::date
+      from public.music_tracks t where t.site_id = p_site and t.id = p_track and t.published
+  on conflict do nothing;
+  return case when found then noted else null end;
+end;
+$$;
+
+-- Everything the panel's Métricas of a music site shows for the last p_days days (today included, Argentina's days), in one call. Listeners are
+-- the keyed hashes of music_plays: a person with an account counts once wherever they listen; without one, once per address.
+create or replace function public.music_metrics_report(p_site text, p_days integer)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with bounds as (
+    select today, days, ((today - days + 1)::timestamp at time zone 'America/Argentina/Buenos_Aires') as since
+      from (select (now() at time zone 'America/Argentina/Buenos_Aires')::date as today, greatest(1, least(coalesce(p_days, 30), 365)) as days) b
+  ),
+  win as (
+    select p.track_id, p.listener, p.account_id, (p.played_at at time zone 'America/Argentina/Buenos_Aires')::date as day
+      from public.music_plays p, bounds b where p.site_id = p_site and p.played_at >= b.since
+  ),
+  demo as (
+    select e.* from public.music_demo_events e, bounds b where e.site_id = p_site and e.day > b.today - b.days
+  )
+  select jsonb_build_object(
+    'today', (select today from bounds),
+    'days', (select days from bounds),
+    'totals', jsonb_build_object(
+      'plays', (select count(*) from win),
+      'listeners', (select count(distinct listener) from win),
+      'accounts', (select count(distinct account_id) from win),
+      'newFavorites', (select count(*) from public.music_favorites f, bounds b where f.site_id = p_site and f.created_at >= b.since),
+      'favorites', (select count(*) from public.music_favorites f where f.site_id = p_site)),
+    'daily', coalesce((select jsonb_agg(jsonb_build_object('day', d.day, 'plays', d.plays, 'listeners', d.listeners) order by d.day)
+      from (select day, count(*) as plays, count(distinct listener) as listeners from win group by day) d), '[]'::jsonb),
+    'tracks', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'plays', coalesce(w.plays, 0), 'listeners', coalesce(w.listeners, 0),
+        'allTime', coalesce(a.plays, 0), 'favorites', coalesce(f.n, 0)))
+      from public.music_tracks t
+      left join (select track_id, count(*) as plays, count(distinct listener) as listeners from win group by track_id) w on w.track_id = t.id
+      left join (select track_id, count(*) as plays from public.music_plays where site_id = p_site group by track_id) a on a.track_id = t.id
+      left join (select track_id, count(*) as n from public.music_favorites where site_id = p_site group by track_id) f on f.track_id = t.id
+      where t.site_id = p_site), '[]'::jsonb),
+    'albums', coalesce((select jsonb_agg(jsonb_build_object('id', x.album_id, 'plays', x.plays, 'listeners', x.listeners))
+      from (select t.album_id, count(*) as plays, count(distinct w.listener) as listeners
+              from win w join public.music_tracks t on t.id = w.track_id and t.site_id = p_site group by t.album_id) x), '[]'::jsonb),
+    'categories', coalesce((select jsonb_agg(jsonb_build_object('id', x.category_id, 'plays', x.plays, 'listeners', x.listeners))
+      from (select c.category_id, count(*) as plays, count(distinct w.listener) as listeners
+              from win w join public.music_track_categories c on c.track_id = w.track_id and c.site_id = p_site group by c.category_id) x), '[]'::jsonb),
+    'demo', jsonb_build_object(
+      'demos', (select count(*) from demo where kind = 'demo'),
+      'invites', (select count(*) from demo where kind = 'invite'),
+      'signups', (select count(*) from demo where kind = 'signup'),
+      'signins', (select count(*) from demo where kind = 'signin'),
+      'tracks', coalesce((select jsonb_agg(jsonb_build_object('id', x.track_id, 'demos', x.demos, 'invites', x.invites, 'accounts', x.accounts))
+        from (select track_id, count(*) filter (where kind = 'demo') as demos, count(*) filter (where kind = 'invite') as invites,
+                     count(*) filter (where kind in ('signup', 'signin')) as accounts
+                from demo group by track_id) x), '[]'::jsonb))
+  );
+$$;
+
+revoke execute on function public.music_demo_mark(text, uuid, text, text) from public, anon, authenticated;
+revoke execute on function public.music_demo_conversion(text, uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function public.music_metrics_report(text, integer) from public, anon, authenticated;
+grant execute on function public.music_demo_mark(text, uuid, text, text) to service_role;
+grant execute on function public.music_demo_conversion(text, uuid, uuid, text) to service_role;
+grant execute on function public.music_metrics_report(text, integer) to service_role;
+-- Fin de las métricas de Hāzsheiel.
