@@ -2,6 +2,7 @@
 // Each site keeps its whole list as one app_data document, `products:<id>`, so no SQL is needed.
 import { normalize, relevance, slugify } from "./catalog.ts";
 import { validImagePath } from "./images.ts";
+import type { ProductSiteOptions } from "./sites.ts";
 
 export type ProductApplication = "beber" | "piel";
 export type Product = {
@@ -11,8 +12,9 @@ export type Product = {
   name: string;
   image?: string;
   description: string;
-  /** The "Para qué sirve" list: words or phrases. The public search looks here and in the name. */
+  /** The searchable words or phrases listed on the product page. */
   keywords: string[];
+  waterFrequency?: string;
   /** Only on sites whose options ask for it. */
   application?: ProductApplication;
   /** A YouTube video, stored as https://www.youtube.com/watch?v=<id>. The public page embeds it instead of linking it. */
@@ -69,6 +71,8 @@ const maxProducts = 500;
 const maxKeywords = 60;
 const maxKeyword = 400;
 const maxDescription = 20000;
+export const maxWaterFrequency = 200;
+export const waterFrequencyLabel = "Cantidad de cucharadas de agua y frecuencia";
 const imagePrefix = "/api/images/";
 
 function fail(message: string): never {
@@ -105,23 +109,26 @@ export const youtubeEmbed = (video: string) => {
 };
 
 /** Trims the list and drops repeats, ignoring capitals and accents. */
-export function cleanKeywords(value: unknown): string[] {
+export function cleanKeywords(value: unknown, label = "Para qué sirve"): string[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value)) fail("La lista de para qué sirve es inválida.");
+  if (!Array.isArray(value)) fail(`La lista de «${label}» es inválida.`);
   const seen = new Set<string>();
   const keywords: string[] = [];
   for (const item of value) {
-    const keyword = text(item, "Cada frase de para qué sirve", maxKeyword).replace(/\s+/g, " ");
+    const keyword = text(item, `Cada frase de «${label}»`, maxKeyword).replace(/\s+/g, " ");
     const key = normalize(keyword);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     keywords.push(keyword);
   }
-  if (keywords.length > maxKeywords) fail(`Para qué sirve admite hasta ${maxKeywords} frases.`);
+  if (keywords.length > maxKeywords) fail(`${label} admite hasta ${maxKeywords} frases.`);
   return keywords;
 }
 
-function cleanProduct(value: unknown, askApplication: boolean, label: string) {
+type ProductRules = Pick<ProductSiteOptions, "application" | "descriptionLabel" | "keywordsLabel" | "waterDetails">;
+
+function cleanProduct(value: unknown, options: ProductRules) {
+  const { application: askApplication, descriptionLabel, keywordsLabel = "Para qué sirve", waterDetails } = options;
   if (!value || typeof value !== "object" || Array.isArray(value)) fail("Ficha inválida.");
   const data = value as Record<string, unknown>;
   if (typeof data.id !== "string" || !data.id || data.id.length > 100) fail("Ficha inválida.");
@@ -134,21 +141,23 @@ function cleanProduct(value: unknown, askApplication: boolean, label: string) {
   const videoId = videoLink ? youtubeId(videoLink) : null;
   if (videoLink && !videoId) fail("El link del video no es de YouTube. Copialo desde el botón Compartir del video o desde la barra de direcciones.");
   if (askApplication && data.application !== undefined && !application) fail("Elegí si es para beber o para aplicar en la piel.");
+  const waterFrequency = waterDetails ? text(data.waterFrequency, waterFrequencyLabel, maxWaterFrequency) : "";
   const product: Product = {
     id: data.id,
     slug: typeof data.slug === "string" ? data.slug : "",
     name,
     ...(image ? { image } : {}),
-    description: text(data.description, label, maxDescription),
-    keywords: cleanKeywords(data.keywords),
+    description: text(data.description, descriptionLabel, maxDescription),
+    keywords: cleanKeywords(data.keywords, keywordsLabel),
+    ...(waterFrequency ? { waterFrequency } : {}),
     ...(application ? { application } : {}),
     ...(videoId ? { video: `https://www.youtube.com/watch?v=${videoId}` } : {}),
     published: data.published === true,
     ...(typeof data.publishedAt === "string" && !Number.isNaN(Date.parse(data.publishedAt)) ? { publishedAt: new Date(data.publishedAt).toISOString() } : {}),
   };
   if (product.published) {
-    if (!product.description) fail(`Para publicar ${name}, completá ${label.toLowerCase()}.`);
-    if (!product.keywords.length) fail(`Para publicar ${name}, agregá al menos una frase en para qué sirve.`);
+    if (!product.description) fail(`Para publicar ${name}, completá ${descriptionLabel.toLowerCase()}.`);
+    if (!product.keywords.length) fail(`Para publicar ${name}, agregá al menos una frase en ${keywordsLabel.toLowerCase()}.`);
     // A skin product shown without its warning could end up being drunk.
     if (askApplication && !application) fail(`Para publicar ${name}, elegí si es para beber o para aplicar en la piel.`);
   }
@@ -171,12 +180,12 @@ function assignSlugs(products: Product[]) {
 }
 
 /** Checks what the panel sent and returns a clean copy with only the known fields. Throws a message for the person. */
-export function cleanProductList(value: unknown, options: { application: boolean; descriptionLabel: string }): ProductList {
+export function cleanProductList(value: unknown, options: ProductRules): ProductList {
   if (!value || typeof value !== "object" || Array.isArray(value)) fail("Lista inválida.");
   const data = value as Record<string, unknown>;
   if (typeof data.revision !== "number" || !Number.isInteger(data.revision) || data.revision < 0 || !Array.isArray(data.products)) fail("Lista inválida.");
   if (data.products.length > maxProducts) fail(`El sitio admite hasta ${maxProducts} fichas.`);
-  const products = data.products.map(item => cleanProduct(item, options.application, options.descriptionLabel));
+  const products = data.products.map(item => cleanProduct(item, options));
   if (new Set(products.map(p => p.id)).size !== products.length) fail("Hay dos con el mismo identificador.");
   for (const { slug } of products) if (slug && (!/^[a-z0-9-]{1,90}$/.test(slug) || reservedSlugs.has(slug))) fail("Dirección inválida.");
   return { revision: data.revision, products: assignSlugs(products) };

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, ImageSquare } from "@phosphor-icons/react/dist/ssr";
-import { youtubeEmbed } from "@/lib/products";
+import { waterFrequencyLabel, youtubeEmbed } from "@/lib/products";
 import { listApprovedComments } from "@/modules/voices/server";
 import { VoiceComments, VoiceDetail } from "@/modules/voices/ui/public";
 import { ApplicationSign } from "../application-sign";
@@ -62,6 +62,10 @@ export default async function ProductPage({ params }: Props) {
       <div className="p-info">
         <h1 className="p-title">{product.name}</h1>
         <ApplicationSign application={product.application} large />
+        {site.products.waterDetails && product.waterFrequency && <section>
+          <h2>{waterFrequencyLabel}</h2>
+          <p>{product.waterFrequency}</p>
+        </section>}
         {video && <div className="mt-6 aspect-video w-full max-w-prose overflow-hidden rounded-card bg-black">
           {/* Embedded, not linked: the privacy-enhanced player sets no cookies until it is played, and loads only when scrolled near. */}
           <iframe className="size-full border-0" src={video} title={`Video: ${product.name}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
@@ -72,7 +76,7 @@ export default async function ProductPage({ params }: Props) {
           {product.description.split(/\n+/).map((paragraph, n) => <p key={n}>{paragraph}</p>)}
         </section>
         <section>
-          <h2>Para qué sirve</h2>
+          <h2>{site.products.keywordsLabel ?? "Para qué sirve"}</h2>
           <ul className="p-keywords">
             {product.keywords.map(keyword => <li key={keyword}><Link href={`/?q=${encodeURIComponent(keyword)}`}><Check size={18} weight="bold" aria-hidden="true" />{keyword}</Link></li>)}
           </ul>

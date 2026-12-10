@@ -8,7 +8,7 @@ import { ImageField } from "@/app/catalog-image";
 import { Field } from "@/app/admin-fields";
 import { SaveForm } from "@/app/save-form";
 import { normalize } from "@/lib/catalog";
-import { blankProduct, productApplications, productWords, type Product, type ProductApplication } from "@/lib/products";
+import { blankProduct, maxWaterFrequency, productApplications, productWords, waterFrequencyLabel, type Product, type ProductApplication } from "@/lib/products";
 import type { ProductSiteOptions } from "@/lib/sites";
 import { EditorFrame } from "../editors";
 import { KeywordInput } from "../keyword-input";
@@ -29,6 +29,7 @@ export default function ProductsPage() {
   const [filter, setFilter] = useState("");
   if (!products || !options) return null;
   const words = productWords(options.items);
+  const keywordsLabel = options.keywordsLabel ?? "Para qué sirve";
   const query = normalize(filter);
   const rows = products.filter(p => normalize([p.name, ...p.keywords].join(" ")).includes(query));
   const saved = (id: string) => products.some(p => p.id === id);
@@ -45,9 +46,9 @@ export default function ProductsPage() {
       actions={<button className="button primary" disabled={busy} onClick={() => void select({ item: blankProduct(), mode: "edit" })}><Plus size={16} aria-hidden="true" />{words.new}</button>} />
     <div>
       <section className="panel-card panel-list" aria-label={`Lista de ${words.many}`}>
-        <div className="panel-list-tools"><SearchBox value={filter} onChange={setFilter} label="Buscar por nombre o para qué sirve" /></div>
+        <div className="panel-list-tools"><SearchBox value={filter} onChange={setFilter} label={`Buscar por nombre o ${keywordsLabel.toLowerCase()}`} /></div>
         {rows.length > 0 && <Paged rows={rows} resetKey={filter}>{shown => <table className="panel-table">
-          <thead><tr><th scope="col">Nombre</th><th scope="col" className="is-hide-sm">Para qué sirve</th>{options.application && <th scope="col" className="w-14 sm:w-32">Uso</th>}</tr></thead>
+          <thead><tr><th scope="col">Nombre</th><th scope="col" className="is-hide-sm">{keywordsLabel}</th>{options.application && <th scope="col" className="w-14 sm:w-32">Uso</th>}</tr></thead>
           <tbody>
             {shown.map(item => <tr key={item.id} aria-selected={selection?.item.id === item.id}>
               <th scope="row"><button className="panel-row-button" disabled={busy} onClick={() => void select({ item, mode: "edit" })}>
@@ -84,6 +85,7 @@ function ProductEditor({ product, siteId, options, words, onSaved, onClose, onDe
   const submit = async (element: HTMLFormElement) => {
     const form = new FormData(element);
     const application = form.get("application");
+    const waterFrequency = String(form.get("waterFrequency") ?? "").trim();
     const stored = await save({
       id: product.id,
       slug: product.slug,
@@ -91,6 +93,7 @@ function ProductEditor({ product, siteId, options, words, onSaved, onClose, onDe
       ...(image ? { image } : {}),
       description: String(form.get("description") || "").trim(),
       keywords,
+      ...(waterFrequency ? { waterFrequency } : {}),
       ...(application ? { application: application as ProductApplication } : {}),
       video: String(form.get("video") || "").trim(),
       published: form.get("published") === "on",
@@ -100,6 +103,10 @@ function ProductEditor({ product, siteId, options, words, onSaved, onClose, onDe
   };
   return <EditorFrame title={product.name || words.new} onClose={onClose} onDelete={onDelete}>
     <SaveForm error={error} registerRef={flushRef} paused={busy} onSave={submit} changes={JSON.stringify([image, keywords])}>
+      {options.waterDetails && <label className="field">
+        <span>{waterFrequencyLabel}</span>
+        <input name="waterFrequency" defaultValue={product.waterFrequency ?? ""} maxLength={maxWaterFrequency} />
+      </label>}
       <Field label="Nombre" name="name" value={product.name} required hint="En el sitio se muestra grande y en mayúsculas." />
       <ImageField label={`Imagen ${words.ofThe}`} value={image} site={siteId} onChange={setImage} onBusy={setBusy} />
       <Field label={options.descriptionLabel} name="description" value={product.description} multiline rows={5} />
@@ -112,7 +119,7 @@ function ProductEditor({ product, siteId, options, words, onSaved, onClose, onDe
         </label>)}
         <small>Se muestra como aviso en la tarjeta y en la página {words.ofThe}.</small>
       </fieldset>}
-      <KeywordInput value={keywords} onChange={setKeywords} suggestions={suggestions} />
+      <KeywordInput label={options.keywordsLabel} value={keywords} onChange={setKeywords} suggestions={suggestions} />
       <label className="check"><input type="checkbox" name="published" defaultChecked={product.published} />{words.Published} en el sitio</label>
     </SaveForm>
   </EditorFrame>;

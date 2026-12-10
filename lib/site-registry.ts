@@ -1,4 +1,4 @@
-import { type DictionarySiteOptions, findIn, type MusicSiteOptions, seedSites, siteForHostIn, siteKinds, type ProductSiteOptions, type Site, type SiteKind, type StrategySiteOptions } from "./sites.ts";
+import { type DictionarySiteOptions, findIn, type MusicSiteOptions, purificationProductOptions, seedSites, siteForHostIn, siteKinds, type ProductSiteOptions, type Site, type SiteKind, type StrategySiteOptions } from "./sites.ts";
 import { supabase, SupabaseError } from "./supabase.ts";
 
 // Server-only reads of the `sites` and `site_domains` tables (supabase/schema.sql). The sites never depend on the database being up:
@@ -19,7 +19,10 @@ export function siteFromRow(row: SiteRow): Site | undefined {
     domains: (row.site_domains ?? []).map(d => d.domain),
     ...(row.catalog_key ? { catalogKey: row.catalog_key } : {}),
     ...(row.panel_icon ? { panelIcon: row.panel_icon } : {}),
-    ...(row.kind === "productos" ? { products: row.options as ProductSiteOptions } : {}),
+    // Existing Purificación rows can still carry the original field labels.
+    ...(row.kind === "productos" ? { products: row.id === "purificacion"
+      ? { ...row.options as ProductSiteOptions, ...purificationProductOptions }
+      : row.options as ProductSiteOptions } : {}),
     ...(row.kind === "estrategias" ? { strategies: row.options as StrategySiteOptions } : {}),
     ...(row.kind === "diccionario" ? { dictionary: row.options as DictionarySiteOptions } : {}),
     ...(row.kind === "musica" ? { music: row.options as MusicSiteOptions } : {}),

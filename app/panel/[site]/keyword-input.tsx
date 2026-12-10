@@ -9,7 +9,7 @@ import { cleanKeywords } from "@/lib/products";
  * The "Para qué sirve" list as a combobox: focusing it lists the phrases already used on the site, typing filters them,
  * and when none matches it offers to create the new one. Enter or a comma adds, and a pasted list adds one per line or comma.
  */
-export function KeywordInput({ value, onChange, suggestions }: { value: string[]; onChange: (value: string[]) => void; suggestions: string[] }) {
+export function KeywordInput({ label = "Para qué sirve", value, onChange, suggestions }: { label?: string; value: string[]; onChange: (value: string[]) => void; suggestions: string[] }) {
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -18,7 +18,7 @@ export function KeywordInput({ value, onChange, suggestions }: { value: string[]
     setDraft("");
     setActive(0);
     const parts = typed.split(/[,\n]/);
-    if (parts.some(part => part.trim())) onChange(cleanKeywords([...value, ...parts]));
+    if (parts.some(part => part.trim())) onChange(cleanKeywords([...value, ...parts], label));
   };
   const key = normalize(draft);
   const taken = new Set(value.map(normalize));
@@ -33,7 +33,7 @@ export function KeywordInput({ value, onChange, suggestions }: { value: string[]
   const options = matches.length === 0 && creatable ? [{ label: draft.replace(/\s+/g, " ").trim(), create: true }] : matches.map(label => ({ label, create: false }));
   const current = Math.min(active, Math.max(options.length - 1, 0));
   return <div className="field">
-    <label htmlFor={`${id}-input`}>Para qué sirve</label>
+    <label htmlFor={`${id}-input`}>{label}</label>
     <div className="category-input combo">
       {value.map(keyword => <span className="category-chip" key={keyword}>
         {keyword}
@@ -57,7 +57,7 @@ export function KeywordInput({ value, onChange, suggestions }: { value: string[]
           } else if (e.key === "Backspace" && !draft && value.length) onChange(value.slice(0, -1));
         }}
         onBlur={() => { setOpen(false); add(draft); }} />
-      {open && options.length > 0 && <ul className="combo-list" id={`${id}-list`} role="listbox" aria-label="Para qué sirve">
+      {open && options.length > 0 && <ul className="combo-list" id={`${id}-list`} role="listbox" aria-label={label}>
         {options.map((option, n) => <li key={option.label} id={`${id}-opt-${n}`} role="option" aria-selected={n === current} className={n === current ? "active" : undefined}
           onMouseDown={e => e.preventDefault()} onMouseEnter={() => setActive(n)} onClick={() => add(option.label)}>
           {option.create ? <><Plus size={14} weight="bold" aria-hidden="true" /> Crear «{option.label}»</> : option.label}

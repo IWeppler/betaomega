@@ -44,7 +44,8 @@ export default async function ProductsHome({ params, searchParams }: Props) {
   return <main className="p-page">
     <h1 className="p-title">{site.name}</h1>
     {products.length
-      ? <ProductBrowser products={products} initialQuery={initialQuery} one={words.one} many={words.many} />
+      ? <ProductBrowser products={products} initialQuery={initialQuery} one={words.one} many={words.many}
+          keywordsLabel={site.products.keywordsLabel} threeColumns={site.id === "purificacion"} />
       : <p className="p-empty">Estamos preparando {words.firstMany}.</p>}
   </main>;
 }

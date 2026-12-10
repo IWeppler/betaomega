@@ -38,4 +38,7 @@ export function productIcon(site: Site, size: IconSize, maskable = false) {
   return (icon && appIcon(icon, size, maskable || size === 180)) || `/icon?size=${size}${maskable ? "&maskable=1" : ""}`;
 }
 
-export const siteDescription = (site: Site) => `${site.name}. Buscá ${site.products?.items.many} por nombre o para qué sirve.`;
+export const productSearchDescription = (options: NonNullable<Site["products"]>) =>
+  `Buscá ${options.items.many} por nombre o ${options.keywordsLabel?.toLowerCase() ?? "para qué sirve"}.`;
+
+export const siteDescription = (site: Site) => site.products ? `${site.name}. ${productSearchDescription(site.products)}` : site.name;

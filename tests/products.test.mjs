@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanKeywords, cleanProductList, productApplications, productWords, searchProducts, youtubeEmbed, youtubeId, stampPublished, newestFirst, newestId, youtubeThumbnail } from '../lib/products.ts';
 import { findIn, siteForHostIn, seedSites as sites } from '../lib/sites.ts';
+import { siteFromRow } from '../lib/site-registry.ts';
 
 const findSite = id => findIn(sites, id);
 const siteForHost = host => siteForHostIn(sites, host);
 
-const water = { application: true, descriptionLabel: 'Cómo se obtiene' };
+const water = findSite('purificacion').products;
 const plain = { application: false, descriptionLabel: 'Descripción' };
 const item = (fields = {}) => ({ id: 'a', name: 'Agua de lluvia', description: 'Se junta en el techo.', keywords: ['hidratar'], published: true, ...fields });
 const list = (...products) => ({ revision: 3, products });
@@ -44,6 +45,28 @@ test('un agua publicada tiene que decir si se bebe o va en la piel', () => {
 
 test('un sitio sin uso descarta ese campo', () => {
   assert.equal(cleanProductList(list(item({ application: 'piel' })), plain).products[0].application, undefined);
+});
+
+test('Purificación usa los nuevos nombres también con las opciones anteriores del registro', () => {
+  const site = siteFromRow({
+    id: 'purificacion', kind: 'productos', name: 'Purificación', url: 'https://purificacion.vercel.app',
+    catalog_key: null, panel_icon: null, site_domains: [], options: { ...water, descriptionLabel: 'Cómo se obtiene' },
+  });
+  assert.equal(site.products.descriptionLabel, 'Ingredientes');
+  assert.equal(site.products.keywordsLabel, 'Preparación');
+  const entry = item({ application: 'piel' });
+  assert.throws(() => cleanProductList(list({ ...entry, description: '' }), site.products), /ingredientes/);
+  assert.throws(() => cleanProductList(list({ ...entry, keywords: [] }), site.products), /preparación/);
+});
+
+test('cantidad de agua y frecuencia es opcional y se conserva al volver a leer la ficha', () => {
+  const entry = item({ application: 'piel' });
+  const saved = cleanProductList(list({ ...entry, waterFrequency: '  Cantidad y frecuencia de prueba  ' }), water);
+  assert.equal(cleanProductList(saved, water).products[0].waterFrequency, 'Cantidad y frecuencia de prueba');
+  assert.equal(cleanProductList(list(entry), water).products[0].waterFrequency, undefined);
+  assert.equal(cleanProductList(list({ ...entry, waterFrequency: '' }), water).products[0].waterFrequency, undefined);
+  assert.equal(cleanProductList(saved, plain).products[0].waterFrequency, undefined);
+  assert.throws(() => cleanProductList(list({ ...entry, waterFrequency: 'a'.repeat(201) }), water), /máximo 200/);
 });
 
 test('para publicar hacen falta descripción y para qué sirve', () => {
