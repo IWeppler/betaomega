@@ -71,4 +71,5 @@ export const panelKinds: Record<SiteKind, PanelKind> = {
   estrategias: { sections: [summary, ...strategiesPanel.sections], provider: strategiesPanel.provider },
   diccionario: { sections: [summary, ...dictionaryPanel.sections], provider: dictionaryPanel.provider },
   musica: { sections: [summary, ...musicPanel.sections], provider: musicPanel.provider },
+  conversor: { sections: [summary], provider: (_site, children) => children },
 };

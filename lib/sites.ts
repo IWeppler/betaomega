@@ -1,6 +1,6 @@
 // Types and pure helpers for the public sites. The live registry is the `sites` table (lib/site-registry.ts); this file only holds
 // the seed used when the table is missing or unreachable, so the sites never go down with the database. Keep it free of server-only code.
-export const siteKinds = ["herboristeria", "recetas", "productos", "sauna", "estrategias", "diccionario", "musica"] as const;
+export const siteKinds = ["herboristeria", "recetas", "productos", "sauna", "estrategias", "diccionario", "musica", "conversor"] as const;
 export type SiteKind = (typeof siteKinds)[number];
 /** What the panel calls each kind of site: under the site's name in the switcher and in the Aplicaciones table. */
 export const siteKindLabels: Record<SiteKind, string> = {
@@ -11,12 +11,13 @@ export const siteKindLabels: Record<SiteKind, string> = {
   estrategias: "Estrategias",
   diccionario: "Diccionario",
   musica: "Música",
+  conversor: "Conversor",
 };
 /**
  * The kinds whose inactive sites can be seen before switching them on, behind the panel's session (app/panel/vista-previa). The panel offers
  * «Vista previa» only for these: an inactive site of another kind answers nowhere.
  */
-export const previewKinds: readonly SiteKind[] = ["sauna", "musica"];
+export const previewKinds: readonly SiteKind[] = ["sauna", "musica", "conversor"];
 export const hasPreview = (kind: string) => (previewKinds as readonly string[]).includes(kind);
 /** What changes between product sites (kind "productos"). */
 export type ProductSiteOptions = {
@@ -134,6 +135,20 @@ export const seedSites: Site[] = [
   { id: "purificacion", kind: "productos", name: "Purificación", domains: ["purificacion.vercel.app", "purificacion.localhost"], url: "https://purificacion.vercel.app", panelIcon: "/purificacion-icon.png", products: { items: { one: "agua", many: "aguas", feminine: true }, ...purificationProductOptions, application: true, accent: "#0b6e99", icon: { any: "/purificacion-icon.png", maskable: "/purificacion-icon-maskable.png" } }, unlisted: true },
   { id: "yakuchil", kind: "productos", name: "Yakuchil", domains: ["yakuchil.vercel.app", "yakuchil.localhost"], url: "https://yakuchil.vercel.app", panelIcon: "/icons/yakuchil-icon-64.png", products: { items: { one: "voz sagrada", many: "voces sagradas", feminine: true }, descriptionLabel: "Descripción", application: false, accent: "#8a5a12", icon: { any: "/yakuchil-icon.png", maskable: "/yakuchil-icon-maskable.png" }, appColor: "#000000", og: "/icons/yakuchil-og.jpg", advice: { chapterName: "Zanshei" }, landing: "news" } },
 ];
+
+/** Apps shipped by this deployment. The panel creates their registry row when it first saves a switch. */
+export const configuredSites: (Site & { position: number })[] = [
+  {
+    id: "matematrionica", kind: "conversor", name: "Matematrionica",
+    domains: ["matematrionica.vercel.app", "matematrionica.localhost"],
+    url: "https://matematrionica.vercel.app", inactive: true, position: 8,
+  },
+];
+
+/** Assets shipped with the app, used by the switcher and the apps directory. */
+export const appPanelIcons = new Map<string, string>([
+  ["matematrionica", "/matematrionica-icon.svg"],
+]);
 
 export const normalizeHost = (host: string) => host.toLowerCase().replace(/:\d+$/, "").replace(/^www\./, "");
 export const findIn = (list: Site[], id: string) => list.find(site => site.id === id);

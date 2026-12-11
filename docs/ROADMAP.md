@@ -16,6 +16,7 @@ El "modelo" es una **sugerencia** de qué tipo de trabajo es la fase: Opus para 
 
 | Fase | Qué | Modelo sugerido | Estado |
 |---|---|---|---|
+| MT1 | Matematrionica, conversor de porcentajes entre 144 frecuencias. [Plan](#mt1-matematrionica) | — | **Implementado localmente**. El panel da de alta la app al guardar su primer interruptor. Falta agregar el dominio en Vercel, desplegar y activar en Aplicaciones. |
 | M1 | Hāzsheiel: app de música propia para escuchar, con favoritas, historial de escuchas y letras tipo karaoke (tipo `musica`, `modules/music`). [Plan](#m1-hāzsheiel-app-de-música) | Opus 5.5 (base, Storage y cuentas) y Sonnet 5.5 (reproductor y pantallas) | **Pasos 1 y 2 implementados localmente** (2026-12-07): sitio registrado (apagado), portada provisoria con logo de prueba y acento `#798bf1`; catálogo en el panel (canciones, álbumes y categorías, con combobox que crean y subida directa del audio). Paso 3 (reproductor y pantallas públicas) implementado localmente, con parte del 4 (favoritas y escuchas) y el 6 (karaoke palabra por palabra y herramienta de sincronizar en el panel). Falta correr `schema.sql`, agregar `hazsheiel.vercel.app` en Vercel y probar con la base real y en los celulares. Paso 7 (métricas en el panel, con el embudo de la demo) implementado localmente el 2026-12-08. Pendientes: «Favoritas» y «Escuchadas» en `/perfil` y sin conexión (5) |
 | I1 | Iqusion: traductor y diccionario del español y otros idiomas al yhwhnez (tipo `diccionario`, `modules/dictionary`). [Plan](#i1-iqusion-traductor-y-diccionario-de-yhwhnez) | — | **Pasos 1, 2, 3 y 5 implementados localmente** (2026-12-01): sitio registrado (apagado), palabras con buscador por tipo, traductor palabra por palabra y carga masiva con vista previa. El paso 4 (otros idiomas con IA) queda **en espera** por decisión del usuario. Verificado con pruebas, y los pasos 1 y 2 también con base simulada; falta correr `schema.sql`, agregar el dominio en Vercel, revisar las pantallas en el navegador y prenderlo en Aplicaciones. Paso 6 pendiente (falta el documento) |
 | K1 | Katawmgil: sitio nuevo de estrategias (tipo `estrategias`, `modules/strategies`) con panel y enlace a la voz sagrada de Yakuchil que resuelve cada una | — | **Implementado localmente** (2026-11-28). Verificado con base simulada; falta correr `schema.sql`, agregar el dominio en Vercel, revisar las pantallas en el navegador, cargar estrategias, activar el sitio y desplegar |
@@ -43,6 +44,12 @@ El "modelo" es una **sugerencia** de qué tipo de trabajo es la fase: Opus para 
 Fases cerradas, con su fila y su plan, en [archivo/fases-cerradas.md](archivo/fases-cerradas.md): H1–H2, H3, H4, H5, 1, 2, 3, 5, 6a, 6b, R0, R0b, R2, E1, E2, S1, S2, S2c, S6 y los sitios de productos.
 
 ## 3. Fases pendientes
+
+### MT1. Matematrionica
+
+Registrar el tipo `conversor` y el sitio inactivo. El panel muestra un resumen con vista previa y permite publicar desde Aplicaciones. La pantalla busca por número o nombre, permite intercambiar origen y destino y calcula el porcentaje al editar los campos. Éter es la frecuencia n.º 1. Cada frecuencia equivale al 100 % de sí misma. Por cada salto ascendente el porcentaje se divide por dos y por cada salto descendente se multiplica por dos. Las primeras ocho frecuencias tienen nombre y de la n.º 9 a la 144 se identifican por número.
+
+La definición, los dominios y el logo salen del código. La primera edición de un interruptor desde Aplicaciones guarda el estado en el registro existente.
 
 ### R1. Dominio propio y subdominios comodín
 
@@ -282,6 +289,14 @@ Mientras tanto se mantienen las costuras: patrones 1, 2 y 6 de [PATTERNS.md](PAT
 ## 6. Registro
 
 Una entrada por fase o pedido cerrado, **la más nueva arriba**: qué se hizo, qué se verificó, **qué no se probó** y lo pendiente. Las entradas hasta el 2026-12-07 están en [archivo/registro-hasta-2026-12.md](archivo/registro-hasta-2026-12.md); se leen solo cuando hace falta el detalle de una fase vieja (buscar por su código, por ejemplo `K1` o `I1`).
+
+- **2026-12-11, MT1. Regla entre frecuencias.** El resultado se reduce a la mitad por cada posición hacia adelante y se duplica por cada posición hacia atrás. El conversor abre con Éter → Laar y usa notación científica para mostrar resultados extremos entre las 144 frecuencias. En Chrome se comprobaron el intercambio, los saltos a Vation y a la frecuencia n.º 144 y el resultado en pantalla angosta. La suite pasó 673 de 674 pruebas y conserva la falla previa de Fropexio.
+
+- **2026-12-11, MT1. Primeros ocho nombres.** Éter, Laar, Vation, Kovak, Hyoxz, Iovanny, Velleziel e Iekevelleziel ocupan las frecuencias n.º 1 a 8, respectivamente. Los nombres salen del catálogo del conversor. Las pruebas del catálogo cubren el orden, la búsqueda y la etiqueta numérica desde la frecuencia n.º 9.
+
+- **2026-12-11, MT1. Alta y logo desde el proyecto.** Matematrionica aparece apagada en Aplicaciones por su definición en `lib/sites.ts`. El primer cambio de estado crea su fila en el registro existente y los siguientes actualizan ese estado. Los dominios se leen del código y el logo está en `public/`. Se retiró el alta de `schema.sql` y se actualizó la guía de sitios. Con una base simulada se comprobaron el listado y la vista previa antes de crear la fila, la activación desde el panel y el acceso por el dominio local. Pasaron TypeScript, la compilación y ESLint de los archivos del cambio. La suite pasó 672 de 673 pruebas y conserva la falla previa de Fropexio. Queda pendiente el despliegue, el dominio en Vercel y la activación en producción.
+
+- **2026-12-11, MT1. Matematrionica.** El conversor abre con Éter (frecuencia n.º 1) y la frecuencia n.º 144. Los dos selectores buscan por número o nombre y se pueden intercambiar. El resultado sigue al porcentaje ingresado y admite coma decimal. El registro de sitios incluye el dominio local y el de Vercel, un resumen y vista previa en el panel. Se verificaron TypeScript, ESLint en los archivos del cambio y la compilación. La suite pasó 669 de 670 pruebas y conserva la falla previa de Fropexio. En Chrome con registro simulado se probaron las vistas de escritorio y celular, la búsqueda, el teclado, los decimales, el intercambio y las rutas públicas. Queda pendiente verificar el panel con una sesión real, correr `schema.sql`, agregar el dominio en Vercel, desplegar y activar el sitio en Aplicaciones.
 
 - **2026-12-10, Purificación. Tres aguas por fila también en celulares.** La grilla pública usa tres columnas a cualquier ancho. En pantallas angostas se achican la separación, los títulos y los avisos de las tarjetas. Los avisos conservan su texto completo. Se revisó en Chrome a 320 y 390 px con datos locales. Pasaron la compilación y ESLint de los archivos modificados. La suite general conserva la falla previa de Fropexio (663 de 664). Queda pendiente el despliegue.
 

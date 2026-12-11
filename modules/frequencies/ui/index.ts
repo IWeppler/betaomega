@@ -1,0 +1,1 @@
+export { FrequencySummary } from "./summary";

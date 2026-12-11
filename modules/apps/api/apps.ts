@@ -28,7 +28,7 @@ export async function patchApp(request: Request) {
     const body = await request.text();
     if (body.length > 1_000) return fail(413, "Datos inválidos.");
     const change = parseAppSwitch(JSON.parse(body));
-    if (!await setSiteSwitches(change.id, { [change.switch]: change.on })) return fail(404, "Esa aplicación no está en la base: falta correr supabase/schema.sql.");
+    if (!await setSiteSwitches(change.id, { [change.switch]: change.on })) return fail(404, "Esa aplicación no está registrada.");
     refreshPublic(publicTags.sites);
     return Response.json({ apps: await rows() }, { headers: noStore });
   } catch (error) {

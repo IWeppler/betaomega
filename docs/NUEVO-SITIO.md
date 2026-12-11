@@ -9,17 +9,20 @@ Antes de esto leer `AGENTS.md`, [ARCHITECTURE.md](ARCHITECTURE.md) §1–4 y [PA
 | Si el sitio nuevo… | Entonces |
 |---|---|
 | es como uno que ya existe (otra tienda como Purificación, otro recetario como Comidas del cielo) | **No hay código.** Una fila en `sites` y sus dominios en `site_domains` (paso 2 y paso 8). Las diferencias van en `sites.options`. |
+| es una herramienta que funciona en el navegador y se entrega con el código (como Matematrionica) | Agregarla a `configuredSites` en `lib/sites.ts`. Aparece en Aplicaciones desde el despliegue. El panel guarda su fila al cambiar por primera vez «Publicada» o «En la página de apps». |
 | tiene fichas, pantallas o datos propios | **Tipo nuevo**: todos los pasos. El tipo se nombra en español (`estrategias`, `diccionario`) y su módulo en inglés (`modules/strategies`, `modules/dictionary`). |
 
 ## 1. Registro del tipo (`lib/sites.ts` y `lib/site-registry.ts`)
 
-- `lib/sites.ts`: sumar el tipo a `siteKinds` y a `siteKindLabels` (nombre en el panel), declarar `<Tipo>SiteOptions` (acento, `icon`, `og`, `logo`… copiar `DictionarySiteOptions`) y su campo opcional en `Site`. **No** agregarlo a `seedSites`: un sitio nuevo vive solo en la base.
+- `lib/sites.ts`: sumar el tipo a `siteKinds` y a `siteKindLabels` (nombre en el panel). Si necesita opciones propias, declarar `<Tipo>SiteOptions` (copiar `DictionarySiteOptions`) y su campo opcional en `Site`. `seedSites` está reservado para el respaldo histórico.
 - `lib/site-registry.ts`, `siteFromRow`: `...(row.kind === "<tipo>" ? { <campo>: row.options as <Tipo>SiteOptions } : {})`.
 - `platform/sites/index.ts`: reexportar el tipo de opciones.
 - `platform/sites/public-cache.ts`: una etiqueta en `publicTags` si las páginas públicas se refrescan al guardar desde el panel.
 - `tests/sites.test.mjs`: una prueba de que el sitio lleva sus opciones y no las de otros tipos (copiar la de Iqusion).
 
 ## 2. Base (`supabase/schema.sql`)
+
+Para las apps de `configuredSites`, el alta y los dominios salen del código. El panel usa las tablas existentes al guardar los interruptores. Reservar los cambios de esquema de estas apps para tablas, columnas, funciones u otra infraestructura nueva.
 
 Al final, idempotente ([PATTERNS.md §9](PATTERNS.md)), con un comentario de cabecera y uno de cierre:
 - `insert into public.sites (...) values ('<id>', '<tipo>', '<Nombre>', 'https://<id>.vercel.app', null, null, '{"accent":"#…"}', false, <posición>) on conflict (id) do nothing;`. El sitio **nace inactivo** (`false`).
@@ -50,6 +53,7 @@ Copiar [docs/plantilla-modulo/](plantilla-modulo/README.md): `domain` (puro y co
 
 - `app/globals.css`: un bloque `[data-theme="<tipo>"]` con los tokens ([PATTERNS.md §18](PATTERNS.md)); es lo único que se agrega a ese archivo. Anotarlo en [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 - Logo en `public/<id>-logo.*`, y los íconos con `scripts/generate-icons.mjs` más su entrada en `shared/lib/static-icons.ts`.
+- Para elegir el logo del selector del panel y de las tarjetas que no tienen afiche propio, agregar la ruta pública en `appPanelIcons` de `lib/sites.ts`. La ruta del código tiene prioridad sobre `panel_icon` de la base.
 - `app/central/posters.ts`: el afiche del sitio en la página de apps.
 
 ## 7. Cuentas (ya existen, no se crea nada)
@@ -64,4 +68,4 @@ Ingreso, registro, Google, sesión y perfil son comunes a todos los sitios (`pla
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) §1: una fila en la tabla de sitios. [ROADMAP.md](ROADMAP.md): fase con código propio (como `K1` o `I1`), su plan, la fila en "Estado" y la entrada en "Registro". Si el sitio tiene reglas propias largas, un `docs/<sitio>.md`.
 - Verificar: `tsc`, `eslint`, `npm test`, `npm run build`. Con `next dev`, abrir `http://<id>.localhost:3000` (hace falta la fila en la base o una base simulada).
-- Lo que hace el dueño (dejarlo escrito en el registro): correr `schema.sql` en Supabase, agregar `<id>.vercel.app` al proyecto de Vercel, cargar el contenido y prenderlo en el panel, en **Aplicaciones** (activo y "En la página de apps").
+- Lo que hace el dueño (dejarlo escrito en el registro): agregar `<id>.vercel.app` al proyecto de Vercel, cargar el contenido y prenderlo en **Aplicaciones**. Aplicar `schema.sql` solo si la fase tiene cambios de base pendientes.

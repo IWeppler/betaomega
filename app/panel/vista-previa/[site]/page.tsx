@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { FrequencySite } from "@/modules/frequencies/ui/public";
 import { publicCatalog } from "@/modules/music/server";
 import { MusicApp, MusicSite } from "@/modules/music/ui/public";
 import { publicHome } from "@/modules/sauna/server";
@@ -15,6 +16,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ site: 
   if (!await isAdmin()) redirect("/ingresar");
   const site = await getPanelSite((await params).site);
   const home = `/vista-previa/${site?.id}`;
+  if (site?.kind === "conversor") return <FrequencySite siteName={site.name} icon={site.panelIcon} preview />;
   if (site?.kind === "musica" && site.music) {
     const icon = site.music.icon ? appIcon(site.music.icon, 64) : undefined;
     const catalog = await publicCatalog(site.id).catch(() => ({ categories: [], tracks: [], topIds: [] }));

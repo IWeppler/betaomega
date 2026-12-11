@@ -4,6 +4,7 @@ import { DictionarySummary } from "@/modules/dictionary/ui";
 import { MusicSummary } from "@/modules/music/ui";
 import { SaunaSummary } from "@/modules/sauna/ui";
 import { StrategiesSummary } from "@/modules/strategies/ui";
+import { FrequencySummary } from "@/modules/frequencies/ui";
 import { HerbSummary } from "./herb-summary";
 import { ProductSummary } from "./product-summary";
 import { RecipeSummary } from "./recipe-summary";
@@ -16,6 +17,7 @@ export default async function SummaryPage({ params }: { params: Promise<{ site: 
   if (site.kind === "estrategias") return <StrategiesSummary />;
   if (site.kind === "diccionario") return <DictionarySummary />;
   if (site.kind === "musica") return <MusicSummary />;
+  if (site.kind === "conversor") return <FrequencySummary siteId={site.id} />;
   if (site.kind === "productos") return <ProductSummary />;
   return site.kind === "recetas" ? <RecipeSummary /> : <HerbSummary />;
 }

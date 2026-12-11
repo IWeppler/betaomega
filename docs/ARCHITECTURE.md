@@ -18,6 +18,7 @@ Una **plataforma multisitio**: un mismo cliente tiene varios negocios y cada uno
 | Hāzsheiel (inactivo hasta activarlo) | `musica` | Música propia para escuchar, con favoritas, historial, descargas sin conexión y letra tipo karaoke. `modules/music`. En construcción: fase M1 del [ROADMAP](ROADMAP.md). |
 | Fropexio (en camino) | `sauna` | Reservas con cupos y turnos, pago de seña online y packs de sesiones. Ver [SAUNA.md](SAUNA.md). |
 | BetaOmega | — | El panel de administración. Es una app instalable (PWA); los sitios públicos no necesitan serlo. |
+| Matematrionica | `conversor` | Conversión de porcentajes entre 144 frecuencias. El cálculo vive en `modules/frequencies` y se ejecuta en el navegador. |
 
 ## 2. Decisiones de fondo
 
@@ -26,7 +27,7 @@ Una **plataforma multisitio**: un mismo cliente tiene varios negocios y cada uno
 | Despliegue | **Una sola app Next en un solo proyecto de Vercel.** Todos los dominios apuntan al mismo deploy. | Un solo lugar que mantener mientras los sitios son pocos. Se separa por tipo cuando haga falta (ver [ROADMAP.md](ROADMAP.md), "Cuándo separar"). |
 | Ruteo | `proxy.ts` lee el host y **reescribe** a `/<tipo>/<sitio>/<ruta>`. | Cada sitio tiene su dominio sin que el árbol de rutas lo sepa. |
 | Árboles de rutas | Uno por **tipo** de sitio (`app/herboristeria/[site]`, `app/recetas/[site]`, `app/productos/[site]`, `app/sauna/[site]`, `app/estrategias/[site]`, `app/diccionario/[site]`). | Cada tipo tiene páginas distintas. El parámetro `site` elige datos y marca. |
-| Registro de sitios | Tabla `sites` en Supabase, con la lista de `lib/sites.ts` como respaldo. | Sumar un sitio no debería exigir un deploy, y los sitios no caen si la base no responde. |
+| Registro de sitios | Tabla `sites` en Supabase y apps declaradas en `configuredSites` de `lib/sites.ts`. El respaldo histórico también vive en ese archivo. | Las herramientas que se entregan con el código aparecen en el panel desde el despliegue. Sus interruptores se guardan con las tablas existentes. |
 | Datos | Supabase (Postgres) por su API REST con la **clave secreta**, solo desde el servidor. | El navegador nunca habla con la base. |
 | Organización del código | **Monolito modular por funcionalidad** con regla de dependencia (`app → modules → platform → shared`). Solo el sauna en adelante; lo existente no se migra. | Todo lo de una funcionalidad queda junto y las dependencias se verifican con `eslint`. No es FSD puro (choca con `app/` de Next y no cubre el servidor) ni orientado a objetos con clases (el límite servidor/cliente de Next exige objetos simples). |
 | Estilos | **Tailwind primero; un solo `globals.css`.** Ver [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). | Un solo sistema, sin ~7.600 líneas de CSS paralelo. Migración por etapas. |
