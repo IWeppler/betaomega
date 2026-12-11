@@ -7,17 +7,29 @@ const laar = frequencies[1];
 const vation = frequencies[2];
 const last = frequencies[frequencyCount - 1];
 
-test("el catálogo recorre las 144 frecuencias y muestra los primeros ocho nombres en orden", () => {
+test("el catálogo asigna un nombre único a cada una de las 144 frecuencias en orden", () => {
   assert.equal(frequencies.length, 144);
-  assert.equal(frequencies[0].number, 1);
-  assert.equal(last.number, 144);
-  assert.deepEqual(frequencies.slice(0, 8).map(frequency => frequency.name), [
-    "Éter", "Laar", "Vation", "Kovak", "Hyoxz", "Iovanny", "Velleziel", "Iekevelleziel",
+  assert.equal(new Set(frequencies.map(frequency => frequency.name)).size, 144);
+  for (const [index, frequency] of frequencies.entries()) {
+    assert.equal(frequency.number, index + 1);
+    assert.ok(frequency.name.trim());
+  }
+  assert.deepEqual(frequencies.slice(0, 9).map(frequency => frequency.name), [
+    "ĖTER", "LAÅR", "VATIØN", "KÕVAK", "HYÖXZ", "IØVANNY", "VĒLLEZIEL", "LÏZIR", "ÎĒKEVELLEZIEL",
   ]);
-  assert.equal(frequencyLabel(frequencies[8]), "Frecuencia 9");
+  assert.equal(frequencyLabel(last), "YHWHREMZERGERSHAMURŪT · 144");
+  assert.deepEqual(frequencies.filter(frequency => frequency.name.endsWith(" (?)")).map(frequency => frequency.number), [
+    47, 48, 69, 77, 94, 99,
+  ]);
+});
+
+test("el buscador encuentra frecuencias por número y por nombre con o sin caracteres especiales", () => {
   assert.deepEqual(findFrequencies("eter"), [ether]);
-  assert.deepEqual(findFrequencies(" IekeVelleziel "), [frequencies[7]]);
-  assert.deepEqual(findFrequencies("velleziel"), frequencies.slice(6, 8));
+  assert.deepEqual(findFrequencies("vation"), [vation]);
+  assert.deepEqual(findFrequencies(" IekeVelleziel "), [frequencies[8]]);
+  assert.deepEqual(findFrequencies("velleziel"), [frequencies[6], frequencies[8]]);
+  assert.deepEqual(findFrequencies("nokkotaeremaroquinamariselse"), [frequencies[11]]);
+  assert.deepEqual(findFrequencies("CUARA$ZAI"), [frequencies[95]]);
   assert.deepEqual(findFrequencies("144"), [last]);
   assert.deepEqual(findFrequencies("145"), []);
 });
@@ -38,7 +50,7 @@ test("cada frecuencia equivale al 100% de sí misma en las 144 combinaciones de 
   assert.equal(convertPercentage("0", last, ether), 0);
 });
 
-test("los 143 saltos entre Éter y la frecuencia 144 conservan un resultado calculable en ambos sentidos", () => {
+test("los 143 saltos entre ĖTER y la frecuencia 144 conservan un resultado calculable en ambos sentidos", () => {
   assert.equal(convertPercentage("100", ether, last), 100 / 2 ** 143);
   assert.equal(convertPercentage("100", last, ether), 100 * 2 ** 143);
 });

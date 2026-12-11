@@ -56,7 +56,7 @@ export function FrequencyPicker({ label, value, onChange, className }: {
         }}
         trigger={
           <button type="button" aria-label={`${label}, ${frequencyLabel(value)}`} className="flex min-h-12 w-full items-center justify-between gap-2 rounded-field border border-line-strong bg-surface px-3.5 text-left text-sm font-semibold transition-colors hover:border-accent hover:bg-accent-soft active:bg-accent-wash">
-            <span>{frequencyLabel(value)}</span>
+            <span className="min-w-0 wrap-anywhere">{frequencyLabel(value)}</span>
             <ChevronsUpDown size={16} className="shrink-0 text-muted" aria-hidden="true" />
           </button>
         }
@@ -93,8 +93,8 @@ export function FrequencyPicker({ label, value, onChange, className }: {
               onClick={() => select(frequency)}
               className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-field px-3 text-sm text-ink hover:bg-sunken data-[active=true]:bg-accent-soft"
             >
-              {frequencyLabel(frequency)}
-              {frequency.number === value.number && <Check size={16} className="text-accent-text" aria-hidden="true" />}
+              <span className="min-w-0 wrap-anywhere">{frequencyLabel(frequency)}</span>
+              {frequency.number === value.number && <Check size={16} className="shrink-0 text-accent-text" aria-hidden="true" />}
             </li>
           ))}
         </ul>

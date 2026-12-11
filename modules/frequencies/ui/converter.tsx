@@ -70,7 +70,7 @@ export function FrequencyConverter() {
             )}
             {result !== null && <span className="text-3xl leading-none font-medium text-brand-highlight sm:text-4xl">%</span>}
           </span>
-          <span className="block border-t border-night-muted/25 pt-4 text-sm text-night-muted">En {frequencyLabel(destination)}</span>
+          <span className="block border-t border-night-muted/25 pt-4 text-sm wrap-anywhere text-night-muted">En {frequencyLabel(destination)}</span>
         </output>
       </section>
     </div>
