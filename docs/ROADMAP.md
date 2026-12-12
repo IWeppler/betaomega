@@ -49,6 +49,16 @@ Fases cerradas, con su fila y su plan, en [archivo/fases-cerradas.md](archivo/fa
 
 Registrar el tipo `conversor` y el sitio inactivo. El panel muestra un resumen con vista previa y permite publicar desde Aplicaciones. La pantalla busca por número o nombre, permite intercambiar origen y destino y calcula el porcentaje al editar los campos. ĖTER es la frecuencia n.º 1. Cada frecuencia equivale al 100 % de sí misma. Por cada salto ascendente el porcentaje se divide por dos y por cada salto descendente se multiplica por dos. El catálogo muestra las 144 frecuencias por nombre y número, con la grafía original y las marcas `(?)` donde corresponden.
 
+**Referencia de porcentajes sobre 144 unidades.** Si 144 unidades representan el 100 %, cada unidad equivale al 0,694444… %. Para cualquier número entero del 1 al 144, el porcentaje se obtiene con `(número × 100) ÷ 144` y se muestra con coma decimal y dos decimales. Por ejemplo, 14 unidades equivalen al 9,72 % redondeado. Para obtener la cantidad exacta a partir de un porcentaje, se calcula `(porcentaje × 144) ÷ 100`.
+
+| Porcentaje | Unidades exactas | Porcentaje | Unidades exactas |
+| ---: | ---: | ---: | ---: |
+| 10 % | 14,4 | 60 % | 86,4 |
+| 20 % | 28,8 | 70 % | 100,8 |
+| 30 % | 43,2 | 80 % | 115,2 |
+| 40 % | 57,6 | 90 % | 129,6 |
+| 50 % | 72 | 100 % | 144 |
+
 La definición, los dominios y el logo salen del código. La primera edición de un interruptor desde Aplicaciones guarda el estado en el registro existente.
 
 ### R1. Dominio propio y subdominios comodín
@@ -289,6 +299,8 @@ Mientras tanto se mantienen las costuras: patrones 1, 2 y 6 de [PATTERNS.md](PAT
 ## 6. Registro
 
 Una entrada por fase o pedido cerrado, **la más nueva arriba**: qué se hizo, qué se verificó, **qué no se probó** y lo pendiente. Las entradas hasta el 2026-12-07 están en [archivo/registro-hasta-2026-12.md](archivo/registro-hasta-2026-12.md); se leen solo cuando hace falta el detalle de una fase vieja (buscar por su código, por ejemplo `K1` o `I1`).
+
+- **2026-12-12, MT1. Referencia de porcentajes.** Se documentaron la fórmula sobre 144 unidades, el redondeo a dos decimales y las equivalencias exactas cada 10 %.
 
 - **2026-12-11, MT1. Catálogo completo de frecuencias.** Se incorporaron los 144 nombres en su orden, con su grafía original y las seis marcas `(?)`. El buscador encuentra los nombres aunque se escriban sin diacríticos o con las equivalencias `o`, `ae` y `l` para `ø`, `æ` y `ł`. Los selectores y el resultado permiten que los nombres largos ocupen varias líneas. Pasaron TypeScript, la compilación, las seis pruebas del conversor y ESLint en los archivos modificados. En Chrome, con un registro simulado y un ancho de 320 px, se verificaron las 144 opciones, el nombre más largo, la búsqueda y la selección por teclado. La suite general pasó 674 de 675 pruebas y conserva la falla previa de Fropexio. ESLint general informó errores fuera de los archivos del cambio. Queda pendiente el despliegue.
 
