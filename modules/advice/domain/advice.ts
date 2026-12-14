@@ -1,5 +1,5 @@
 // The advice of the day: a site keeps a book of numbered chapters (Yakuchil's Zanshei), each one a list of advices written as "XII. TEXT".
-// Each visitor gets one advice at random, kept for the rest of the day on their device.
+// The public site can share one card per day or keep a visitor's first draw on their device.
 
 /** One chapter as stored: its number and its advices, each one with its Roman numeral as written in the book. */
 export type AdviceChapter = { number: number; items: string[] };

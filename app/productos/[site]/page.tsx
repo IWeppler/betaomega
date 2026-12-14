@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { productWords, youtubeId } from "@/lib/products";
-import { drawAdvice, drawAdvices } from "@/modules/advice/server";
+import { dailyPushPublicKey, drawAdvices, publicDailyAdvice } from "@/modules/advice/server";
 import { AdviceAside } from "@/modules/advice/ui/public";
 import { videoStats } from "@/modules/voices/server";
 import { VoicesHome } from "@/modules/voices/ui/public";
@@ -30,7 +30,7 @@ export default async function ProductsHome({ params, searchParams }: Props) {
     const chapterName = site.products.advice?.chapterName;
     const videoIds = products.map(product => (product.video ? youtubeId(product.video) : null));
     const [[today, more], stats] = await Promise.all([
-      chapterName ? Promise.all([drawAdvice(site.id), drawAdvices(site.id, 5)]) : Promise.resolve([null, []] as const),
+      chapterName ? Promise.all([publicDailyAdvice(site.id), drawAdvices(site.id, 5)]) : Promise.resolve([null, []] as const),
       videoStats(videoIds.filter(id => id !== null)),
     ]);
     // Only what the cards and the search use: the descriptions stay on each voice's own page.
@@ -39,7 +39,7 @@ export default async function ProductsHome({ params, searchParams }: Props) {
       return { id, slug, name, image, video, keywords, publishedAt, ...(counts ? { stats: counts } : {}) };
     });
     return <VoicesHome siteId={site.id} title={words.Many} voices={voices} initialQuery={initialQuery}
-      aside={chapterName && today ? <AdviceAside siteId={site.id} chapterName={chapterName} today={today} more={more} /> : undefined} />;
+      aside={chapterName && today ? <AdviceAside siteId={site.id} chapterName={chapterName} today={today} more={more} pushKey={dailyPushPublicKey(site.id)} /> : undefined} />;
   }
   return <main className="p-page">
     <h1 className="p-title">{site.name}</h1>

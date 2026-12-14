@@ -3103,3 +3103,34 @@ grant execute on function public.music_demo_mark(text, uuid, text, text) to serv
 grant execute on function public.music_demo_conversion(text, uuid, uuid, text) to service_role;
 grant execute on function public.music_metrics_report(text, integer) to service_role;
 -- Fin de las métricas de Hāzsheiel.
+
+-- Yakuchil: una selección pública diaria y las suscripciones privadas del navegador.
+create table if not exists public.advice_daily_cards (
+  site_id text not null references public.sites (id) on delete cascade,
+  day date not null,
+  label text not null,
+  text text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (site_id, day)
+);
+
+create table if not exists public.advice_push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  site_id text not null references public.sites (id) on delete cascade,
+  endpoint text not null,
+  p256dh text not null,
+  auth text not null,
+  last_attempt_day date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (site_id, endpoint)
+);
+
+create index if not exists advice_push_subscriptions_site_cursor_idx
+  on public.advice_push_subscriptions (site_id, id);
+
+alter table public.advice_daily_cards enable row level security;
+alter table public.advice_push_subscriptions enable row level security;
+revoke all on public.advice_daily_cards, public.advice_push_subscriptions from anon, authenticated;
+grant select, insert, update, delete on public.advice_daily_cards, public.advice_push_subscriptions to service_role;

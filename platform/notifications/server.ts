@@ -15,6 +15,22 @@ const SEND_TIMEOUT_MS = 5_000;
 /** How long a push service keeps a notice for a phone that is off: half a day. */
 const PUSH_TTL_SECONDS = 12 * 3_600;
 
+export async function sendWebPush(
+  destination: Pick<PushDestination, "endpoint" | "p256dh" | "auth">,
+  payload: string,
+  keys: NonNullable<ReturnType<typeof vapidKeys>>,
+  options: { ttl: number; urgency: "normal" | "high" },
+) {
+  try {
+    const answer = await webpush.sendNotification({ endpoint: destination.endpoint, keys: { p256dh: destination.p256dh, auth: destination.auth } }, payload, {
+      vapidDetails: keys, TTL: options.ttl, urgency: options.urgency, timeout: SEND_TIMEOUT_MS,
+    });
+    return pushResult(answer.statusCode);
+  } catch (error) {
+    return pushResult(error instanceof WebPushError ? error.statusCode : undefined);
+  }
+}
+
 type PushRow = { id: string; endpoint: string; p256dh: string; auth: string; site_ids: string[]; failures: number };
 type ChatRow = { id: string; chat_id: string | number; site_ids: string[]; failures: number };
 
@@ -36,16 +52,7 @@ function channels(): Channels {
   const keys = vapidKeys();
   const token = telegramToken();
   return {
-    push: keys ? async (destination, payload) => {
-      try {
-        const answer = await webpush.sendNotification({ endpoint: destination.endpoint, keys: { p256dh: destination.p256dh, auth: destination.auth } }, payload, {
-          vapidDetails: keys, TTL: PUSH_TTL_SECONDS, urgency: "high", timeout: SEND_TIMEOUT_MS,
-        });
-        return pushResult(answer.statusCode);
-      } catch (error) {
-        return pushResult(error instanceof WebPushError ? error.statusCode : undefined);
-      }
-    } : null,
+    push: keys ? (destination, payload) => sendWebPush(destination, payload, keys, { ttl: PUSH_TTL_SECONDS, urgency: "high" }) : null,
     telegram: token ? async (destination, text, url) => {
       const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: "POST",

@@ -3,27 +3,31 @@
 import { ScrollText } from "lucide-react";
 import { useEffect, useState } from "react";
 import { adviceDay, readStoredAdvice, type AdviceCard } from "../domain/advice";
+import { dailyPushSite } from "../domain/daily-push";
+import { DailyPushControl } from "./daily-push-control";
 import { storageKey } from "./storage";
 
 /**
- * Beside the home page: today's advice and a few more. Today's is the one the modal shows: the modal (in the layout, earlier in the page) keeps
- * it on the device, so this reads it there once both are on; until then, or with storage blocked, it shows the one the server drew for it.
- * It never writes: the first advice of the day is the modal's, which opens because it was not stored yet.
+ * Beside the home page: today's advice and a few more. Yakuchil gets the same card as the dialog from the server.
+ * For per-device draws, the dialog stores its card first, and the aside reads it after hydration.
  */
-export function AdviceAside({ siteId, chapterName, today, more }: { siteId: string; chapterName: string; today: AdviceCard; more: AdviceCard[] }) {
-  const [shown, setShown] = useState(today);
+export function AdviceAside({ siteId, chapterName, today, more, pushKey }: { siteId: string; chapterName: string; today: AdviceCard; more: AdviceCard[]; pushKey?: string }) {
+  const [storedCard, setStoredCard] = useState<AdviceCard>();
+  const shared = siteId === dailyPushSite;
+  const shown = shared ? today : storedCard ?? today;
   // Hidden (its space kept) until it knows which advice is today's, so the text does not swap in front of the reader.
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(shared);
   useEffect(() => {
+    if (shared) return;
     // After the modal's effect, which runs first and stores today's advice.
     void Promise.resolve().then(() => {
       let raw: string | null = null;
       try { raw = window.localStorage.getItem(storageKey(siteId)); } catch { /* blocked storage: keep the drawn one */ }
       const stored = readStoredAdvice(raw);
-      if (stored && stored.day === adviceDay(new Date())) setShown(stored.advice);
+      if (stored && stored.day === adviceDay(new Date())) setStoredCard(stored.advice);
       setReady(true);
     });
-  }, [siteId]);
+  }, [siteId, shared]);
   const others = more.filter(card => card.label !== shown.label).slice(0, 4);
 
   return <>
@@ -32,6 +36,7 @@ export function AdviceAside({ siteId, chapterName, today, more }: { siteId: stri
     <section className={`grid gap-3 rounded-card bg-accent-soft p-6 transition-opacity duration-300 motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`} aria-labelledby="advice-today">
       <h2 id="advice-today" className="m-0 flex items-center gap-2 text-sm font-bold tracking-widest text-accent-text uppercase"><ScrollText size={18} aria-hidden="true" />{shown.label}</h2>
       <blockquote className="m-0 font-display text-2xl/tight font-bold text-pretty text-ink">{shown.text}</blockquote>
+      {pushKey && <DailyPushControl publicKey={pushKey} />}
     </section>
     {others.length > 0 && <section className="grid gap-4" aria-labelledby="advice-more">
       <h2 id="advice-more" className="m-0 font-display text-3xl font-bold">{chapterName}</h2>

@@ -1,8 +1,10 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { siteDocument } from "@/platform/db";
+import { cache } from "react";
+import { MissingTableError, siteDocument, siteTable } from "@/platform/db";
 import { publicRevalidate, publicTags } from "@/platform/sites/server";
-import { adviceCard, adviceCount, cleanAdviceBook, type AdviceBook, type AdviceCard } from "../domain/advice";
+import { adviceCard, adviceCount, adviceDay, cleanAdviceBook, type AdviceBook, type AdviceCard } from "../domain/advice";
+import { cardForDay, dailyPushSite } from "../domain/daily-push";
 
 // The book is the `advice:<site>` document of app_data. The public pages read it through a cache of the public window; the panel's saves
 // invalidate it (api/advice-book.ts), and a change made straight in the base shows within the hour.
@@ -29,6 +31,42 @@ const readPublicBook = unstable_cache(async (siteId: string): Promise<AdviceBook
 }, ["public-advice", process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""], { revalidate: publicRevalidate, tags: [publicTags.advice] });
 
 let warned = 0;
+
+const dailyCards = siteTable<AdviceCard>("advice_daily_cards", dailyPushSite, "Falta la tabla del Zanshei del día.");
+
+async function selectDailyCard(day: string) {
+  const book = await readPublicBook(dailyPushSite);
+  return book ? cardForDay(book, day) : null;
+}
+
+/** The first reader freezes the card for the day, including when the book changes later. */
+export async function dailyAdviceCard(day: string): Promise<AdviceCard | null> {
+  const query = `day=eq.${day}&select=label,text`;
+  const [current] = await dailyCards(query);
+  if (current) return current;
+  const card = await selectDailyCard(day);
+  if (!card) return null;
+  const [created] = await dailyCards("on_conflict=site_id,day&select=label,text", {
+    method: "POST",
+    headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+    body: JSON.stringify({ day, ...card }),
+  });
+  if (created) return created;
+  const [winner] = await dailyCards(query);
+  if (!winner) throw new Error("Daily advice selection was not saved.");
+  return winner;
+}
+
+export const publicDailyAdvice = cache(async (siteId: string) => {
+  if (siteId !== dailyPushSite) return drawAdvice(siteId);
+  const day = adviceDay(new Date());
+  try {
+    return await dailyAdviceCard(day);
+  } catch (error) {
+    if (!(error instanceof MissingTableError)) console.warn("[advice] daily card read failed");
+    return selectDailyCard(day).catch(() => null);
+  }
+});
 
 /** One advice at random, or null when the site has no book. A failed read never breaks the page: it is logged at most once an hour. */
 export async function drawAdvice(siteId: string, random = Math.random): Promise<AdviceCard | null> {

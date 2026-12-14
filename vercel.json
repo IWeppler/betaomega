@@ -1,0 +1,5 @@
+{
+  "crons": [
+    { "path": "/api/cron/yakuchil-zanshei", "schedule": "0 12 * * *" }
+  ]
+}

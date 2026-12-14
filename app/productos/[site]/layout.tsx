@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Atkinson_Hyperlegible, Barlow_Condensed } from "next/font/google";
-import { drawAdvice } from "@/modules/advice/server";
+import { publicDailyAdvice } from "@/modules/advice/server";
 import { DailyAdvice } from "@/modules/advice/ui/public";
 import { getSiteLinks, productIcon, productSite, siteDescription } from "./brand";
 import { FooterActions, HeaderActions, NewsFooter, NewsNav } from "./site-actions";
@@ -41,7 +41,7 @@ export async function generateViewport({ params }: Props): Promise<Viewport> {
 export default async function ProductSiteLayout({ children, params }: Props & { children: React.ReactNode }) {
   const site = await productSite(params);
   if (!site?.products) notFound();
-  const [{ donation, youtube }, advice] = await Promise.all([getSiteLinks(site.id), drawAdvice(site.id)]);
+  const [{ donation, youtube }, advice] = await Promise.all([getSiteLinks(site.id), publicDailyAdvice(site.id)]);
   // The news home page has its own theme (white, warm neutrals, globals.css); the other product sites keep productos' pale grey.
   const news = site.products.landing === "news";
   return <div data-theme={news ? "voces" : "productos"} className={`productos ${display.variable} ${text.variable} ${news ? "bg-bg text-ink" : ""}`} style={{ "--p-accent": site.products.accent, "--color-accent": site.products.accent } as CSSProperties}>

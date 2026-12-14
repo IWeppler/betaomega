@@ -4,12 +4,13 @@ import { ScrollText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@/shared/ui/dialog";
 import { adviceDay, readStoredAdvice, todaysAdvice, type AdviceCard } from "../domain/advice";
+import { dailyAdviceParam, dailyPushSite } from "../domain/daily-push";
 import { storageKey } from "./storage";
 
 /**
  * The advice of the day: opens by itself on the first visit of the day and stays behind a round button at the top, to read it again.
- * `drawn` is the advice the server picked for this visit; the device keeps the first one of each day, so every page shows the same one.
- * Storage may be blocked (private browsing): then the advice simply opens on every visit.
+ * Yakuchil always shows the server's shared card. The device keeps track of whether the dialog already opened today.
+ * With blocked storage the dialog opens on each visit.
  */
 /**
  * `button`: the round button to read it again, among the solid ones of the product sites. Without it (the news home page shows today's advice in
@@ -19,6 +20,8 @@ export function DailyAdvice({ siteId, drawn, button = true }: { siteId: string; 
   const [advice, setAdvice] = useState(drawn);
   const [open, setOpen] = useState(false);
   const decided = useRef(false);
+  const shared = siteId === dailyPushSite;
+  const shown = shared ? drawn : advice;
 
   // After hydration only: the server cannot know what this device already saw today. Once per mount: a second run (React's strict mode in
   // development) would find today's advice already stored and close it.
@@ -33,16 +36,16 @@ export function DailyAdvice({ siteId, drawn, button = true }: { siteId: string; 
       try { window.localStorage.setItem(storageKey(siteId), JSON.stringify({ day, advice: today.advice })); } catch { /* it opens again next visit */ }
     }
     setAdvice(today.advice);
-    setOpen(today.open);
-  }, [siteId, drawn]);
+    setOpen(today.open || (shared && new URLSearchParams(window.location.search).get(dailyAdviceParam) === "1"));
+  }, [siteId, drawn, shared]);
 
   return <>
     {button && <button type="button" onClick={() => setOpen(true)} aria-label="Consejo del día" title="Consejo del día" className="grid size-12 place-items-center rounded-full bg-accent text-accent-ink hover:bg-accent-hover active:translate-y-px">
       <ScrollText size={22} strokeWidth={2.25} aria-hidden="true" />
     </button>}
     {/* The label ("Zanshei 003 · I") is the dialog's title: it names the dialog for screen readers without a heading of its own. */}
-    <Dialog open={open} onOpenChange={setOpen} title={advice.label}>
-      <blockquote className="m-0 font-display text-2xl/tight font-bold text-pretty sm:text-3xl/tight">{advice.text}</blockquote>
+    <Dialog open={open} onOpenChange={setOpen} title={shown.label}>
+      <blockquote className="m-0 font-display text-2xl/tight font-bold text-pretty sm:text-3xl/tight">{shown.text}</blockquote>
       <button type="button" onClick={() => setOpen(false)} className="mt-1 inline-flex min-h-12 items-center justify-center justify-self-start rounded-full bg-ink px-6 font-bold text-white hover:bg-ink/85 active:translate-y-px">Listo</button>
     </Dialog>
   </>;

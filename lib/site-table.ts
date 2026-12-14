@@ -74,7 +74,7 @@ export function siteTable<Row>(table: string, siteId: string, missing: string) {
     if (typeof body === "string") {
       body = scopeBody(siteId, body);
       headers.set("Content-Type", "application/json");
-      headers.set("Prefer", "return=representation");
+      if (!headers.has("Prefer")) headers.set("Prefer", "return=representation");
     }
     const response = await supabase(`/rest/v1/${table}${scopeQuery(siteId, query)}`, { ...init, headers, body });
     if (response.status === 404) throw new MissingTableError(missing);
