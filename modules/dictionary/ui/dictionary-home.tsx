@@ -14,6 +14,11 @@ const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: "dictionary", label: "Diccionario", icon: BookA },
 ];
 
+function initialOf(word: string) {
+  const [first = ""] = word.trim().toLocaleUpperCase("es").normalize("NFC");
+  return first === "Ñ" ? first : first.normalize("NFD").replace(/\p{Mark}/gu, "");
+}
+
 const step = 60;
 const chip = `inline-flex min-h-10 shrink-0 cursor-pointer snap-start items-center gap-1.5 rounded-full whitespace-nowrap ${frosted} px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface/90 has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus`;
 /** A thick light outline around each letter (2px on every side plus a soft glow), so text with no box behind it reads over any part of the site's picture. */
@@ -30,12 +35,21 @@ function Dictionary({ entries }: { entries: PublicEntry[] }) {
   const [kind, setKind] = useState<WordKind | "">("");
   const [limit, setLimit] = useState(step);
   const deferred = useDeferredValue(query);
-  const rows = filterEntries(entries, { query: deferred, kind });
+  const [letter, setLetter] = useState("");
+  const letters = [...new Set(entries.map(entry => initialOf(entry.word)))].filter(Boolean).sort((a, b) => a.localeCompare(b, "es"));
+  const matches = filterEntries(entries, { query: deferred, kind });
+  const rows = letter ? matches.filter(entry => initialOf(entry.word) === letter) : matches;
   const counts = kindCounts(entries);
   const kinds = wordKinds.filter(item => counts[item.id] > 0);
   const change = (next: () => void) => { next(); setLimit(step); };
 
   return <section className="grid grid-cols-1 gap-4" aria-label="Diccionario">
+    {letters.length > 0 && <div role="group" aria-label="Índice alfabético del diccionario" className="flex flex-wrap gap-1.5">
+      {["", ...letters].map(value => <button key={value} type="button" aria-pressed={letter === value} onClick={() => change(() => setLetter(value))}
+        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-semibold text-ink ${frosted} hover:bg-surface/90 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-text`}>
+        {value || "Todas"}
+      </button>)}
+    </div>}
     <label className="relative block">
       <span className="sr-only">Buscar una palabra en yhwhnez o en español</span>
       <Search size={20} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />

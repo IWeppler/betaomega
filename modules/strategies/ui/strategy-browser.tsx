@@ -5,6 +5,11 @@ import { useState } from "react";
 import { bySeverity, matchesQuery, severities, severityInfo, type Severity } from "../domain/strategy";
 import { StrategyCard, type StrategyCardData } from "./strategy-card";
 
+function initialOf(word: string) {
+  const [first = ""] = word.trim().toLocaleUpperCase("es").normalize("NFC");
+  return first === "Ñ" ? first : first.normalize("NFD").replace(/\p{Mark}/gu, "");
+}
+
 /**
  * The home page's grid with a search and a filter by severity. Both live in the browser, so the page itself stays cached for everyone. The
  * counts of the filter follow the search.
@@ -12,7 +17,9 @@ import { StrategyCard, type StrategyCardData } from "./strategy-card";
 export function StrategyBrowser({ strategies }: { strategies: StrategyCardData[] }) {
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState<Severity | null>(null);
-  const found = strategies.filter(s => matchesQuery(s.searchKey, query));
+  const [letter, setLetter] = useState("");
+  const letters = [...new Set(strategies.map(entry => initialOf(entry.name)))].filter(Boolean).sort((a, b) => a.localeCompare(b, "es"));
+  const found = strategies.filter(s => (!letter || initialOf(s.name) === letter) && matchesQuery(s.searchKey, query));
   const shown = bySeverity(found, severity);
   const options: { value: Severity | null; label: string; count: number }[] = [
     { value: null, label: "Todas", count: found.length },
@@ -20,6 +27,12 @@ export function StrategyBrowser({ strategies }: { strategies: StrategyCardData[]
   ];
   return <div className="grid gap-6">
     <div className="grid gap-4">
+      {letters.length > 0 && <div role="group" aria-label="Índice alfabético de enemigos" className="flex flex-wrap gap-1.5">
+        {["", ...letters].map(value => <button key={value} type="button" aria-pressed={letter === value} onClick={() => setLetter(value)}
+          className={"inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line-strong bg-surface px-2 text-sm font-semibold text-ink hover:bg-sunken aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg"}>
+          {value || "Todas"}
+        </button>)}
+      </div>}
       <search className="relative">
         <label htmlFor="strategy-search" className="sr-only">Buscar un enemigo</label>
         <Search size={20} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -42,8 +55,8 @@ export function StrategyBrowser({ strategies }: { strategies: StrategyCardData[]
         {shown.map((strategy, n) => <li key={strategy.id}><StrategyCard strategy={strategy} priority={n < 3} /></li>)}
       </ul>
       : <div className="grid justify-items-start gap-3">
-        <p className="m-0 text-muted">{query.trim() ? `Ningún enemigo coincide con «${query.trim()}»${severity ? ` en dificultad ${severityInfo[severity].label.toLowerCase()}` : ""}.` : `No hay enemigos de dificultad ${severity ? severityInfo[severity].label.toLowerCase() : ""}.`}</p>
-        {(query || severity) && <button type="button" onClick={() => { setQuery(""); setSeverity(null); }} className="min-h-control font-semibold text-ink underline underline-offset-4">Ver todas</button>}
+        <p className="m-0 text-muted">Ningún enemigo coincide con los filtros.</p>
+        {(query || severity || letter) && <button type="button" onClick={() => { setQuery(""); setSeverity(null); setLetter(""); }} className="min-h-control font-semibold text-ink underline underline-offset-4">Ver todos</button>}
       </div>}
   </div>;
 }
