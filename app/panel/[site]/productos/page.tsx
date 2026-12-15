@@ -8,8 +8,10 @@ import { ImageField } from "@/app/catalog-image";
 import { Field } from "@/app/admin-fields";
 import { SaveForm } from "@/app/save-form";
 import { normalize } from "@/lib/catalog";
-import { blankProduct, maxWaterFrequency, productApplications, productWords, waterFrequencyLabel, type Product, type ProductApplication } from "@/lib/products";
+import { blankProduct, maxWaterFrequency, productApplications, productDisplayName, productWords, waterFrequencyLabel, type Product, type ProductApplication } from "@/lib/products";
 import type { ProductSiteOptions } from "@/lib/sites";
+// eslint-disable-next-line no-restricted-imports -- Compose the shared frequency catalog with the water editor.
+import { frequencyNumberForName } from "@/modules/frequencies";
 import { EditorFrame } from "../editors";
 import { KeywordInput } from "../keyword-input";
 import { EmptyState, Paged, SearchBox, useNewFromLink, useSelection } from "../list-tools";
@@ -31,7 +33,11 @@ export default function ProductsPage() {
   const words = productWords(options.items);
   const keywordsLabel = options.keywordsLabel ?? "Para qué sirve";
   const query = normalize(filter);
-  const rows = products.filter(p => normalize([p.name, ...p.keywords].join(" ")).includes(query));
+  const namedProducts = options.waterDetails ? products.map(product => {
+    const number = frequencyNumberForName(product.name);
+    return number === undefined ? product : { ...product, waterFrequency: String(number) };
+  }) : products;
+  const rows = namedProducts.filter(p => normalize([productDisplayName(p, options.waterDetails), ...p.keywords].join(" ")).includes(query));
   const saved = (id: string) => products.some(p => p.id === id);
   const side = selection?.mode === "delete"
     ? <DeleteProduct product={selection.item} words={words} onCancel={() => setSelection({ item: selection.item, mode: "edit" })} onDeleted={() => setSelection(null)} />
@@ -53,7 +59,7 @@ export default function ProductsPage() {
             {shown.map(item => <tr key={item.id} aria-selected={selection?.item.id === item.id}>
               <th scope="row"><button className="panel-row-button" disabled={busy} onClick={() => void select({ item, mode: "edit" })}>
                 <span role="img" aria-label={item.published ? "Publicado" : "Borrador"} className={`size-2.5 flex-none rounded-full sm:hidden ${item.published ? "bg-green-500" : "bg-amber-400"}`} />
-                <span>{item.name}</span>
+                <span>{productDisplayName(item, options.waterDetails)}</span>
                 {!item.published && <span className="panel-badge is-draft max-sm:hidden">Borrador</span>}
               </button></th>
               {/* One line per row: a voz sagrada can have dozens of intentions. The table is fixed (panel.css), so the column keeps its 30% and the full list shows on hover. */}
@@ -85,11 +91,13 @@ function ProductEditor({ product, siteId, options, words, onSaved, onClose, onDe
   const submit = async (element: HTMLFormElement) => {
     const form = new FormData(element);
     const application = form.get("application");
-    const waterFrequency = String(form.get("waterFrequency") ?? "").trim();
+    const name = String(form.get("name") || "").trim();
+    const number = options.waterDetails ? frequencyNumberForName(name) : undefined;
+    const waterFrequency = String(number ?? form.get("waterFrequency") ?? "").trim();
     const stored = await save({
       id: product.id,
       slug: product.slug,
-      name: String(form.get("name") || "").trim(),
+      name,
       ...(image ? { image } : {}),
       description: String(form.get("description") || "").trim(),
       keywords,

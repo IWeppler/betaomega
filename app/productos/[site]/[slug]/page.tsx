@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, ImageSquare } from "@phosphor-icons/react/dist/ssr";
-import { waterFrequencyLabel, youtubeEmbed } from "@/lib/products";
+import { productDisplayName, youtubeEmbed } from "@/lib/products";
 import { listApprovedComments } from "@/modules/voices/server";
 import { VoiceComments, VoiceDetail } from "@/modules/voices/ui/public";
 import { ApplicationSign } from "../application-sign";
@@ -22,14 +22,15 @@ async function find(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { site, product } = await find(params).catch(() => ({ site: undefined, product: undefined }));
   if (!site || !product) return {};
+  const title = productDisplayName(product, site.products?.waterDetails);
   const description = product.description.replace(/\s+/g, " ").slice(0, 200);
   const images = [product.image ? { url: product.image, alt: product.name } : { url: site.products?.og ?? "/og", width: 1200, height: 630, alt: site.name }];
   return {
-    title: product.name,
+    title,
     description,
     alternates: { canonical: `/${product.slug}` },
-    openGraph: { title: product.name, description, url: `/${product.slug}`, type: "article", siteName: site.name, locale: "es_AR", images },
-    twitter: { card: "summary_large_image", title: product.name, description, images },
+    openGraph: { title, description, url: `/${product.slug}`, type: "article", siteName: site.name, locale: "es_AR", images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 
@@ -54,18 +55,18 @@ export default async function ProductPage({ params }: Props) {
   return <main className="p-page">
     <nav className="p-back" aria-label="Volver"><Link href="/" className="underline"><ArrowLeft size={18} aria-hidden="true" />{site.name}</Link></nav>
     <article className="p-detail">
-      <div className="p-photo is-large">
+      <div className={site.products.waterDetails && product.image ? "p-photo is-large aspect-auto!" : "p-photo is-large"}>
         {product.image
-          ? <Image src={product.image} alt={product.name} fill sizes="(max-width: 860px) 100vw, 560px" unoptimized priority />
+          ? site.products.waterDetails
+            // Uploaded photos have no stored dimensions. Let the browser use their intrinsic proportions.
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={product.image} alt={product.name} decoding="async" className="block h-auto w-full" />
+            : <Image src={product.image} alt={product.name} fill sizes="(max-width: 860px) 100vw, 560px" unoptimized priority />
           : <ImageSquare size={64} aria-hidden="true" />}
       </div>
       <div className="p-info">
-        <h1 className="p-title">{product.name}</h1>
+        <h1 className="p-title">{productDisplayName(product, site.products.waterDetails)}</h1>
         <ApplicationSign application={product.application} large />
-        {site.products.waterDetails && product.waterFrequency && <section>
-          <h2>{waterFrequencyLabel}</h2>
-          <p>{product.waterFrequency}</p>
-        </section>}
         {video && <div className="mt-6 aspect-video w-full max-w-prose overflow-hidden rounded-card bg-black">
           {/* Embedded, not linked: the privacy-enhanced player sets no cookies until it is played, and loads only when scrolled near. */}
           <iframe className="size-full border-0" src={video} title={`Video: ${product.name}`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"

@@ -72,7 +72,11 @@ const maxKeywords = 60;
 const maxKeyword = 400;
 const maxDescription = 20000;
 export const maxWaterFrequency = 200;
-export const waterFrequencyLabel = "Cantidad de cucharadas de agua y frecuencia";
+export const waterFrequencyLabel = "Número de frecuencia";
+
+export function productDisplayName(product: Product, waterDetails?: boolean) {
+  return waterDetails && product.waterFrequency ? `${product.waterFrequency} ${product.name}` : product.name;
+}
 const imagePrefix = "/api/images/";
 
 function fail(message: string): never {

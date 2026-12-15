@@ -7,13 +7,23 @@ import type { Site } from "@/lib/sites";
 import { appIcon, type IconSize } from "@/shared/lib/static-icons";
 
 /** The site of a product route, or undefined when the id is unknown or belongs to another kind of site. */
+// eslint-disable-next-line no-restricted-imports -- Compose the shared frequency catalog with the public water list.
+import { frequencyNumberForName } from "@/modules/frequencies";
+
 export const productSite = async (params: Promise<{ site: string }>) => {
   const site = await getSite((await params).site);
   return site?.kind === "productos" ? site : undefined;
 };
 
 /** One read per request, shared by generateMetadata and the page. */
-export const getProducts = cache((site: Site) => listPublishedProducts(site));
+export const getProducts = cache(async (site: Site) => {
+  const products = await listPublishedProducts(site);
+  if (!site.products?.waterDetails) return products;
+  return products.map(product => {
+    const number = frequencyNumberForName(product.name);
+    return number === undefined ? product : { ...product, waterFrequency: String(number) };
+  });
+});
 
 /**
  * The donation link or alias set in the panel (or the default one) and the YouTube channel. If the read fails, the site keeps working with the

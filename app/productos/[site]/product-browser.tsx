@@ -4,12 +4,12 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ImageSquare, MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
-import { searchProducts, type Product } from "@/lib/products";
+import { productDisplayName, searchProducts, type Product } from "@/lib/products";
 import { ApplicationSign } from "./application-sign";
 
 /** The search stays in the address (?q=), so phrase links and shared searches open it filled in. */
-export function ProductBrowser({ products, initialQuery, one, many, keywordsLabel = "Para qué sirve", threeColumns = false }: {
-  products: Product[]; initialQuery: string; one: string; many: string; keywordsLabel?: string; threeColumns?: boolean;
+export function ProductBrowser({ products, initialQuery, one, many, keywordsLabel = "Para qué sirve", threeColumns = false, waterDetails }: {
+  products: Product[]; initialQuery: string; one: string; many: string; keywordsLabel?: string; threeColumns?: boolean; waterDetails?: boolean;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const results = searchProducts(products, query);
@@ -34,12 +34,16 @@ export function ProductBrowser({ products, initialQuery, one, many, keywordsLabe
       ? <ul className={threeColumns ? "p-grid grid-cols-3 max-md:mt-6 max-md:gap-x-2.5 max-md:gap-y-6" : "p-grid"}>
         {results.map(product => <li key={product.id}>
           <Link href={`/${product.slug}`} className="p-card">
-            <span className="p-photo">
+            <span className={waterDetails && product.image ? "p-photo aspect-auto!" : "p-photo"}>
               {product.image
-                ? <Image src={product.image} alt="" fill sizes={imageSizes} unoptimized />
+                ? waterDetails
+                  // Uploaded photos have no stored dimensions. Let the browser use their intrinsic proportions.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={product.image} alt="" loading="lazy" decoding="async" className="block h-auto w-full" />
+                  : <Image src={product.image} alt="" fill sizes={imageSizes} unoptimized />
                 : <ImageSquare size={48} className={threeColumns ? "max-md:size-8" : undefined} aria-hidden="true" />}
             </span>
-            <h2 className={threeColumns ? "max-md:mt-2 max-md:text-lg max-md:leading-tight" : undefined}>{product.name}</h2>
+            <h2 className={threeColumns ? "max-md:mt-2 max-md:text-lg max-md:leading-tight" : undefined}>{productDisplayName(product, waterDetails)}</h2>
           </Link>
           <ApplicationSign application={product.application} compactOnMobile={threeColumns} />
         </li>)}

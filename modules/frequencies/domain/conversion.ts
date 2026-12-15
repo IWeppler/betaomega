@@ -168,6 +168,12 @@ export function findFrequencies(query: string) {
   return frequencies.filter(frequency => searchText(frequencyLabel(frequency)).includes(term));
 }
 
+export function frequencyNumberForName(name: string): number | undefined {
+  const key = searchText(name.trim().replace(/\s*\(\?\)$/, ""));
+  const matches = frequencies.filter(frequency => searchText(frequency.name.replace(/\s*\(\?\)$/, "")) === key);
+  return matches.length === 1 ? matches[0].number : undefined;
+}
+
 export function convertPercentage(input: string, from: Frequency, to: Frequency): number | null {
   const value = input.trim();
   if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(value)) return null;
