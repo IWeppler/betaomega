@@ -138,6 +138,8 @@ Gancho ya hecho: `PanelSection.permission` (`kinds.tsx`) y `lib/panel-access.ts`
 
 ### M1. Hāzsheiel: app de música
 
+**Ajustes móviles (2026-12-16).** Implementados localmente. Las grillas de portada, ficha y reproductor acotan el ancho del contenido. Los carruseles conservan el desplazamiento dentro de cada lista. Las categorías y letras largas pueden partirse en varias líneas, el título de la fila abre la ficha y el aviso de fin de demo puede desplazarse internamente. Pendiente de validar visualmente en móviles.
+
 **Objetivo.** Una app para escuchar la música propia del dueño, al estilo de Spotify: catálogo por álbum, reproductor que sigue sonando mientras se navega, favoritas, historial de escuchas y letra sincronizada tipo karaoke. Los visitantes solo escuchan; la música se carga desde el panel. Se construye siguiendo [NUEVO-SITIO.md](NUEVO-SITIO.md), copiando Iqusion.
 
 **Decidido.** Sitio `expresion`, tipo `musica`, módulo `modules/music`. Los audios van en **Supabase Storage**. Se usan las **cuentas que ya existen** (`/ingresar`, registro, Google y perfil, fases C1–C4): en la app se puede ingresar y registrarse, pero no hay un sistema de cuentas propio.
@@ -298,6 +300,10 @@ Mientras tanto se mantienen las costuras: patrones 1, 2 y 6 de [PATTERNS.md](PAT
 | 2026-12-07 | **Hāzsheiel: nombre y demo sin cuenta.** El sitio se llama Hāzsheiel (antes Expresión); el id, la dirección y la carpeta de los audios siguen siendo `expresion`, para no mover nada. Sin cuenta, cada canción suena 20 segundos y aparece «Registrate para escuchar la canción completa». **Límite aceptado:** el corte lo hace el reproductor, y la URL de una demo vence a los 2 minutos; quien sepa usar las herramientas del navegador puede bajar el archivo entero en ese rato. Para un corte que no se pueda saltar hace falta subir aparte un archivo de demo de cada canción. |
 
 ## 6. Registro
+
+- **2026-12-16, M1, ajustes móviles.** Se acotaron las columnas de la portada y la ficha, se contuvo el desplazamiento de los carruseles y se ajustaron las categorías, las filas, las letras y el reproductor para pantallas chicas. El aviso de fin de demo admite desplazamiento interno. Pasaron TypeScript, ESLint de los archivos de escucha y 677 de 678 pruebas (persiste la falla de Fropexio). Turbopack falló al cargar el binario de SWC en Windows y el intento con Webpack también falló. La comprobación visual quedó pendiente por falta de acceso al navegador.
+
+- **2026-12-16, M1, auditoría móvil.** Se comprobó que la portada pública responde y entrega el catálogo y un viewport ajustado al dispositivo. Se revisaron la portada, las filas, la ficha, el reproductor y el aviso de fin de demo en código. Los carruseles dentro de grillas con columnas implícitas y el contenido largo de la ficha son candidatos al desborde horizontal. Quedó pendiente medirlo en navegador y probar la reproducción y las descargas en dispositivos. Solo documentación.
 
 - **2026-12-16, M1: listas de canciones en móvil.** Las filas usan portadas de 40 px, texto de hasta dos líneas para el título y un botón de opciones con área táctil de 44 px. Al tocar la fila, se reproduce la canción. El menú inferior reúne Favoritas, Descargar, Compartir y Ver canción. Las descargas se identifican junto al artista. En escritorio se conservan las acciones directas, la duración y el ranking. Pasaron TypeScript y ESLint de los archivos modificados. El listado local respondió por HTTP con el catálogo. La revisión visual del menú en navegador quedó pendiente por falta de acceso.
 

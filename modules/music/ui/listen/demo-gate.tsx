@@ -50,9 +50,9 @@ export function DemoGate() {
   const back = { volver: target.href };
   const signUp = `${account.signIn}?${new URLSearchParams({ modo: "registro", ...back })}`;
   const signIn = `${account.signIn}?${new URLSearchParams(back)}`;
-  return <div className="fixed inset-0 z-[60] grid place-items-end bg-black/70 p-3 backdrop-blur-sm sm:place-items-center" onClick={event => { if (event.target === event.currentTarget) closeDemo(); }}>
+  return <div className="fixed inset-0 z-60 grid grid-rows-1 place-items-end bg-black/70 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-sm sm:place-items-center" onClick={event => { if (event.target === event.currentTarget) closeDemo(); }}>
     <section role="dialog" aria-modal="true" aria-labelledby="demo-title" aria-describedby="demo-text"
-      className="grid w-full max-w-md gap-5 rounded-[1.5rem] border border-line bg-surface p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] text-ink shadow-[0_24px_80px_rgb(0_0_0/0.6)] sm:pb-6">
+      className="grid max-h-full w-full max-w-md grid-cols-1 content-start gap-5 overflow-y-auto overscroll-contain rounded-[1.5rem] border border-line bg-surface p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] text-ink shadow-[0_24px_80px_rgb(0_0_0/0.6)] sm:pb-6">
       <div className="flex items-center gap-4">
         <Cover src={current.cover} sizes="64px" className="size-16 rounded-xl" />
         <div className="grid min-w-0">

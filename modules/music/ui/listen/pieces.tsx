@@ -95,7 +95,7 @@ export function ShareButton({ track, className = "" }: { track: PublicTrack; cla
 /** The title as a link to the song's page: its own hover (the accent and an underline), apart from the row's, which plays. */
 function TitleLink({ track, playing, className = "" }: { track: PublicTrack; playing: boolean; className?: string }) {
   const { songHref } = usePlayer();
-  return <Link href={songHref(track)} className={`relative z-10 w-fit max-w-full truncate font-semibold no-underline decoration-2 underline-offset-4 hover:text-accent-text hover:underline ${playing ? "text-accent-text" : "text-ink"} ${className}`}>
+  return <Link href={songHref(track)} className={`relative z-10 w-fit max-w-full font-semibold no-underline decoration-2 underline-offset-4 hover:text-accent-text hover:underline ${playing ? "text-accent-text" : "text-ink"} ${className}`}>
     {track.title}
   </Link>;
 }
@@ -179,8 +179,7 @@ export function TrackRow({ track, list, context, rank }: { track: PublicTrack; l
       </span>
     </span>
     <span className="pointer-events-none grid min-w-0 grow [&>a]:pointer-events-auto">
-      <span className={`line-clamp-2 wrap-anywhere text-sm leading-tight font-semibold lg:hidden ${playing ? "text-accent-text" : "text-ink"}`}>{track.title}</span>
-      <TitleLink track={track} playing={playing} className="max-lg:hidden" />
+      <TitleLink track={track} playing={playing} className="max-lg:line-clamp-2 max-lg:wrap-anywhere max-lg:text-sm max-lg:leading-tight lg:truncate" />
       <span className="flex min-w-0 items-center gap-1 text-xs leading-tight text-muted lg:text-sm">
         {busy && <LoaderCircle size={13} role="img" aria-label="Descargando" className="shrink-0 motion-safe:animate-spin lg:hidden" />}
         {saved && !busy && <Check size={13} role="img" aria-label="Descargada" className="shrink-0 text-accent-text lg:hidden" />}
@@ -210,7 +209,7 @@ export function TrackCard({ track, list, context }: { track: PublicTrack; list: 
       </span>
     </span>
     <span className="pointer-events-none grid min-w-0 px-0.5 [&>a]:pointer-events-auto">
-      <TitleLink track={track} playing={playing} />
+      <TitleLink track={track} playing={playing} className="truncate" />
       <span className="truncate text-sm text-muted">{track.artist}</span>
     </span>
   </li>;

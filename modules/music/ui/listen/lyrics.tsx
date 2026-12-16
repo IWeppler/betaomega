@@ -54,7 +54,7 @@ function KaraokeLine({ lines, n: line }: { lines: Lyrics["lines"]; n: number }) 
   }, [audioTime, words]);
   return <>{words.map((word, n) => <Fragment key={n}>
     {n > 0 && " "}
-    <span ref={element => { refs.current[n] = element; }} className="relative inline-block text-ink/40" style={{ "--sung": 0 } as React.CSSProperties}>
+    <span ref={element => { refs.current[n] = element; }} className="relative inline-block max-w-full text-ink/40" style={{ "--sung": 0 } as React.CSSProperties}>
       {word.text}
       <span aria-hidden="true" className="absolute inset-0 text-ink [clip-path:inset(-0.2em_calc((1-var(--sung))*100%)_-0.2em_0)]">{word.text}</span>
     </span>
@@ -71,7 +71,7 @@ const plainTones = { accent: "", dark: "text-ink" };
 export function LyricLines({ lyrics, active, size = "md", tone = "dark", onSeek, limit }: {
   lyrics: Lyrics; active: number; size?: keyof typeof sizes; tone?: keyof typeof plainTones; onSeek?: (seconds: number) => void; limit?: number;
 }) {
-  const text = `font-bold tracking-tight ${sizes[size]}`;
+  const text = `font-bold tracking-tight wrap-anywhere ${sizes[size]}`;
   if (!lyrics.synced || !onSeek) {
     const lines = limit ? lyrics.lines.filter(line => line.text).slice(0, limit) : lyrics.lines;
     return <div className={`grid gap-1 ${text} ${plainTones[tone]}`}>

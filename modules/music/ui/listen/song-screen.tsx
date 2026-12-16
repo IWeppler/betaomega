@@ -35,20 +35,20 @@ export function SongScreen({ trackId, lyrics: text }: { trackId: string; lyrics:
     document.getElementById("letra")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   };
 
-  return <div className="grid w-full gap-3 lg:grid-cols-12 max-lg:mx-auto max-lg:max-w-6xl max-lg:gap-6 max-lg:px-4 max-lg:pt-4 max-lg:pb-10 sm:max-lg:px-6">
+  return <div className="grid w-full grid-cols-1 gap-3 lg:grid-cols-12 max-lg:mx-auto max-lg:max-w-6xl max-lg:gap-6 max-lg:px-4 max-lg:pt-4 max-lg:pb-10 sm:max-lg:px-6">
     <nav aria-label="Volver" className="lg:col-span-12">
       <Link href={homeHref} className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm font-semibold text-muted no-underline hover:text-ink">
         <ChevronLeft size={18} aria-hidden="true" />Inicio
       </Link>
     </nav>
-    <section className={`grid items-end gap-6 md:grid-cols-[minmax(0,18rem)_1fr] lg:col-span-12 lg:bg-[linear-gradient(180deg,var(--color-accent-soft),var(--color-surface)_75%)] xl:grid-cols-[minmax(0,20rem)_1fr] ${panel}`}>
+    <section className={`grid grid-cols-1 items-end gap-6 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:col-span-12 lg:bg-[linear-gradient(180deg,var(--color-accent-soft),var(--color-surface)_75%)] xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] ${panel}`}>
       <Cover src={track.cover} sizes="(min-width: 768px) 320px, 92vw" priority className="aspect-square w-full max-w-80 rounded-card shadow-[0_24px_64px_rgb(0_0_0/0.5)]" />
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4 wrap-anywhere">
         <p className="m-0 text-sm font-semibold tracking-wide text-muted uppercase">Canción</p>
         <h1 className="m-0 font-display text-4xl font-bold tracking-tight text-balance md:text-5xl xl:text-6xl">{track.title}</h1>
         <p className="m-0 text-muted"><span className="font-semibold text-ink">{track.artist}</span>{track.album ? ` · ${track.album}` : ""} · {formatDuration(track.durationSeconds)}</p>
         {categories.length > 0 && <ul aria-label="Categorías" className="m-0 flex list-none flex-wrap gap-2 p-0">
-          {categories.map(category => <li key={category.id} className="rounded-full bg-ink/10 px-3 py-1 text-sm font-semibold">{category.name}</li>)}
+          {categories.map(category => <li key={category.id} className="max-w-full rounded-full bg-ink/10 px-3 py-1 text-sm font-semibold">{category.name}</li>)}
         </ul>}
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => (isCurrent ? toggle() : playList(album.map(item => item.id), track.id, track.album || track.title))}
@@ -65,7 +65,7 @@ export function SongScreen({ trackId, lyrics: text }: { trackId: string; lyrics:
         </div>
       </div>
     </section>
-    <section id="letra" aria-labelledby="letra-titulo" className={`grid scroll-mt-20 content-start gap-4 lg:col-span-7 ${panel}`}>
+    <section id="letra" aria-labelledby="letra-titulo" className={`grid grid-cols-1 scroll-mt-20 content-start gap-4 lg:col-span-7 ${panel}`}>
       <div className="flex items-center justify-between gap-3">
         <h2 id="letra-titulo" className="m-0 text-xl font-bold tracking-tight sm:text-2xl">Letra</h2>
         {isCurrent && lyrics?.synced && <button type="button" onClick={() => setOpen(true)}
@@ -85,7 +85,7 @@ export function SongScreen({ trackId, lyrics: text }: { trackId: string; lyrics:
           </button>
         </>}
     </section>
-    {others.length > 0 && <section aria-labelledby="otras-titulo" className={`grid content-start gap-3 lg:col-span-5 ${panel}`}>
+    {others.length > 0 && <section aria-labelledby="otras-titulo" className={`grid grid-cols-1 content-start gap-3 lg:col-span-5 ${panel}`}>
       <h2 id="otras-titulo" className="m-0 text-xl font-bold tracking-tight sm:text-2xl">{related.length ? "Parecidas" : "Más canciones"}</h2>
       <ol className="m-0 grid list-none p-0">
         {others.map(item => <TrackRow key={item.id} track={item} list={others.map(other => other.id)} context={related.length ? `Parecidas a ${track.title}` : "Más canciones"} />)}

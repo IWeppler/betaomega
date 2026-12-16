@@ -84,8 +84,8 @@ function PhonePlayer() {
   if (!current) return null;
   return <div role="dialog" aria-modal="true" aria-label={`Reproduciendo «${current.title}»`} className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-bg text-ink">
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[85dvh] bg-[radial-gradient(120%_70%_at_50%_0%,var(--color-accent-wash),transparent_70%)]" />
-    <div className="relative mx-auto grid max-w-xl">
-      <section aria-label="Reproductor" className="flex min-h-dvh flex-col gap-5 px-5 pt-[max(env(safe-area-inset-top),0.75rem)] pb-6">
+    <div className="relative mx-auto grid max-w-xl grid-cols-1">
+      <section aria-label="Reproductor" className="flex min-h-dvh flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-5">
         <header className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
           <button ref={closeRef} type="button" onClick={close} aria-label="Cerrar el reproductor"
             className="grid size-11 place-items-center rounded-full bg-ink/10 text-ink transition-[background-color,scale] duration-150 hover:bg-ink/20 active:scale-92 motion-reduce:active:scale-100">
@@ -98,7 +98,7 @@ function PhonePlayer() {
         </header>
         <div className="grid min-h-0 grow place-items-center">
           <Cover src={current.cover} sizes="90vw" priority
-            className="aspect-square w-full max-w-[min(100%,calc(100dvh-25rem),32rem)] rounded-[1.75rem] shadow-[0_24px_64px_rgb(0_0_0/0.55)]" />
+            className="aspect-square w-full max-w-[min(100%,clamp(6rem,calc(100dvh-25rem),32rem))] rounded-[1.75rem] shadow-[0_24px_64px_rgb(0_0_0/0.55)]" />
         </div>
         <div className="flex items-center gap-3">
           <div className="grid min-w-0 grow">
@@ -112,7 +112,7 @@ function PhonePlayer() {
         </div>
         <ProgressBar />
         <TransportRow />
-        <button type="button" onClick={() => lyricsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        <button type="button" onClick={() => lyricsRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}
           className="mx-auto inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-muted transition-colors hover:text-ink">
           <MicVocal size={18} aria-hidden="true" />Letra
         </button>

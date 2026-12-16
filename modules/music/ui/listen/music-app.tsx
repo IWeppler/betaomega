@@ -45,9 +45,9 @@ export function MusicApp({ siteName }: { siteName: string }) {
   const category = catalog.categories.find(item => item.id === selectedView);
   const choose = (next: View) => { setView(next); setQuery(""); };
 
-  return <div className="grid w-full gap-3 lg:grid-cols-12 max-lg:mx-auto max-lg:max-w-6xl max-lg:gap-8 max-lg:px-4 max-lg:pt-6 max-lg:pb-10 sm:max-lg:px-6">
+  return <div className="grid w-full grid-cols-1 gap-3 lg:grid-cols-12 max-lg:mx-auto max-lg:max-w-6xl max-lg:gap-8 max-lg:px-4 max-lg:pt-6 max-lg:pb-10 sm:max-lg:px-6">
     <div className={`grid gap-4 lg:col-span-12 lg:bg-[linear-gradient(180deg,var(--color-accent-soft),var(--color-surface)_80%)] ${panel}`}>
-      <h1 className="m-0 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+      <h1 className="m-0 font-display text-3xl font-bold tracking-tight wrap-anywhere sm:text-4xl">
         {hour === null ? "Hola" : greeting(hour)}{name ? `, ${name}` : ""}
       </h1>
       <form role="search" onSubmit={event => event.preventDefault()} className="relative">
@@ -102,7 +102,7 @@ export function MusicApp({ siteName }: { siteName: string }) {
 }
 
 function Shelf({ title, action, className = "", children }: { title: string; action?: ReactNode; className?: string; children: ReactNode }) {
-  return <section className={`grid content-start gap-3 lg:col-span-12 ${panel} ${className}`}>
+  return <section className={`grid grid-cols-1 content-start gap-3 lg:col-span-12 ${panel} ${className}`}>
     <div className="flex items-end justify-between gap-4">
       <h2 className="m-0 truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
       {action}
@@ -118,7 +118,7 @@ function SeeAll({ onClick, label }: { onClick: () => void; label: string }) {
 
 function CardRow({ tracks, context }: { tracks: PublicTrack[]; context: string }) {
   const ids = tracks.map(track => track.id);
-  return <ul className="m-0 flex list-none snap-x gap-4 overflow-x-auto pt-1 pb-2 [scrollbar-width:none] max-lg:-mx-4 max-lg:scroll-px-4 max-lg:px-4 sm:max-lg:-mx-6 sm:max-lg:scroll-px-6 sm:max-lg:px-6">
+  return <ul className="m-0 flex list-none snap-x gap-4 overflow-x-auto overscroll-x-contain pt-1 pb-2 [scrollbar-width:none] max-lg:-mx-4 max-lg:scroll-px-4 max-lg:px-4 sm:max-lg:-mx-6 sm:max-lg:scroll-px-6 sm:max-lg:px-6">
     {tracks.map(track => <TrackCard key={track.id} track={track} list={ids} context={context} />)}
   </ul>;
 }
@@ -130,11 +130,11 @@ function CardRow({ tracks, context }: { tracks: PublicTrack[]; context: string }
 function CategoryTile({ name, detail, on, art, onClick }: { name: string; detail: string; on: boolean; art: ReactNode; onClick: () => void }) {
   return <li>
     <button type="button" onClick={onClick} aria-pressed={on}
-      className={`group flex h-14 w-full items-center gap-3 overflow-hidden rounded-field pr-3 text-left transition-[background-color,color,translate] duration-200 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 ${on ? "bg-accent text-accent-ink" : "bg-ink/8 text-ink hover:bg-ink/14"}`}>
+      className={`group flex h-full min-h-14 w-full items-center gap-2 overflow-hidden rounded-field pr-2 text-left transition-[background-color,color,translate] duration-200 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 max-sm:[&>:first-child]:size-10 sm:gap-3 sm:pr-3 ${on ? "bg-accent text-accent-ink" : "bg-ink/8 text-ink hover:bg-ink/14"}`}>
       {art}
       <span className="grid min-w-0">
-        <span className="truncate text-sm font-bold">{name}</span>
-        <span className={`truncate text-xs ${on ? "text-accent-ink/75" : "text-muted"}`}>{detail}</span>
+        <span className="wrap-anywhere text-sm leading-tight font-bold">{name}</span>
+        <span className={`text-xs ${on ? "text-accent-ink/75" : "text-muted"}`}>{detail}</span>
       </span>
     </button>
   </li>;
@@ -144,10 +144,10 @@ function CategoryTile({ name, detail, on, art, onClick }: { name: string; detail
 function SongList({ title, tracks, context, empty, detail, downloadable, className = "" }: { title: string; tracks: PublicTrack[]; context: string; empty: string; detail?: string; downloadable?: boolean; className?: string }) {
   const { playList, download, downloadBusy, downloads, offlineEnabled, account } = usePlayer();
   const ids = tracks.map(track => track.id);
-  return <section className={`grid content-start gap-3 lg:col-span-12 ${panel} ${className}`}>
+  return <section className={`grid grid-cols-1 content-start gap-3 lg:col-span-12 ${panel} ${className}`}>
     <div className="flex items-center justify-between gap-4">
       <div className="grid min-w-0">
-        <h2 className="m-0 truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
+        <h2 className="m-0 wrap-anywhere text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
         <p className="m-0 text-sm text-muted">{songCount(tracks.length)}{detail && ` · ${detail}`}</p>
       </div>
       {tracks.length > 0 && <div className="flex shrink-0 items-center gap-2">
