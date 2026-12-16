@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { LyricLines, useParsed } from "./lyrics";
-import { Cover, HeartButton, ShareButton } from "./pieces";
+import { Cover, DownloadButton, HeartButton, ShareButton } from "./pieces";
 import { usePlayer } from "./player";
 
 /**
@@ -27,6 +27,7 @@ export function NowPlayingAside() {
           <span className="truncate text-muted">{current.artist}</span>
         </div>
         <div className="-mt-1 -mr-2 flex shrink-0">
+          <DownloadButton track={current} />
           <ShareButton track={current} />
           <HeartButton track={current} />
         </div>

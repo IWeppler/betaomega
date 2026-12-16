@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, Play, Search, Shuffle, X } from "lucide-react";
+import { ArrowDownToLine, Heart, Play, Search, Shuffle, X } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { albumOrder, greeting, relatedTracks, searchTracks, songCount, type PublicTrack } from "../../domain/player";
 import { MusicHome } from "../music-home";
@@ -16,11 +16,13 @@ const never = () => () => undefined;
 type View = "all" | "favorites" | string;
 
 export function MusicApp({ siteName }: { siteName: string }) {
-  const { catalog, byId, current, recent, favorites, account } = usePlayer();
+  const { catalog, byId, current, recent, favorites, account, downloads, offlineEnabled } = usePlayer();
   // The hour of this device, not the server's: the page is cached for everyone. Null while the server renders it.
   const hour = useSyncExternalStore(never, () => new Date().getHours(), () => null);
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<View>("all");
+  const [view, setView] = useState<View | null>(null);
+  const offline = useSyncExternalStore(never, () => Boolean(document.querySelector('meta[name="music-offline-shell"]')), () => false);
+  const selectedView = view ?? (offline ? "downloads" : "all");
 
   const all = useMemo(() => albumOrder(catalog.tracks), [catalog]);
   const counts = useMemo(() => {
@@ -32,13 +34,15 @@ export function MusicApp({ siteName }: { siteName: string }) {
 
   const pick = (ids: readonly string[]) => ids.map(id => byId.get(id)).filter((track): track is PublicTrack => Boolean(track));
   const top = pick(catalog.topIds);
+  const downloaded = all.filter(track => downloads[track.id]);
+  const megabytes = downloaded.reduce((size, track) => size + downloads[track.id].size, 0) / 1024 ** 2;
   const favoriteTracks = pick(favorites ?? []);
   const seed = current ?? byId.get(recent[0] ?? "");
   const related = relatedTracks(seed, catalog.tracks, 10);
   const signedIn = !account.loading && Boolean(account.account);
   const name = !account.loading ? account.account?.name : undefined;
   const results = searchTracks(all, catalog.categories, query);
-  const category = catalog.categories.find(item => item.id === view);
+  const category = catalog.categories.find(item => item.id === selectedView);
   const choose = (next: View) => { setView(next); setQuery(""); };
 
   return <div className="grid w-full gap-3 lg:grid-cols-12 max-lg:mx-auto max-lg:max-w-6xl max-lg:gap-8 max-lg:px-4 max-lg:pt-6 max-lg:pb-10 sm:max-lg:px-6">
@@ -57,13 +61,15 @@ export function MusicApp({ siteName }: { siteName: string }) {
       </form>
       {/* The categories as tiles with a picture: they filter the page (Todas shows everything). */}
       <ul aria-label="Qué mostrar" className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]">
-        <CategoryTile name="Todas" detail={songCount(all.length)} on={view === "all" && !query} onClick={() => choose("all")}
+        <CategoryTile name="Todas" detail={songCount(all.length)} on={selectedView === "all" && !query} onClick={() => choose("all")}
           art={<Cover src="" sizes="56px" className="size-14" />} />
-        {signedIn && <CategoryTile name="Favoritas" detail={songCount(favoriteTracks.length)} on={view === "favorites" && !query} onClick={() => choose("favorites")}
+        {offlineEnabled && <CategoryTile name="Descargadas" detail={songCount(downloaded.length)} on={selectedView === "downloads" && !query} onClick={() => choose("downloads")}
+          art={<span className="grid size-14 shrink-0 place-items-center bg-accent text-accent-ink"><ArrowDownToLine size={22} aria-hidden="true" /></span>} />}
+        {signedIn && <CategoryTile name="Favoritas" detail={songCount(favoriteTracks.length)} on={selectedView === "favorites" && !query} onClick={() => choose("favorites")}
           art={<span className="grid size-14 shrink-0 place-items-center bg-[linear-gradient(135deg,var(--color-accent),var(--color-accent-wash))] text-accent-ink"><Heart size={22} fill="currentColor" aria-hidden="true" /></span>} />}
         {catalog.categories.map(item => {
           const songs = counts.get(item.id) ?? [];
-          return <CategoryTile key={item.id} name={item.name} detail={songCount(songs.length)} on={view === item.id && !query} onClick={() => choose(item.id)}
+          return <CategoryTile key={item.id} name={item.name} detail={songCount(songs.length)} on={selectedView === item.id && !query} onClick={() => choose(item.id)}
             art={<Cover src={songs.find(song => song.cover)?.cover ?? ""} sizes="56px" className="size-14" />} />;
         })}
       </ul>
@@ -72,10 +78,12 @@ export function MusicApp({ siteName }: { siteName: string }) {
     {query.trim()
       ? <SongList title={`Resultados para «${query.trim()}»`} tracks={results} context={`Búsqueda: ${query.trim()}`}
         empty="No encontramos canciones con esa búsqueda. Probá con otra palabra." />
-      : view === "favorites"
-        ? <SongList title="Tus favoritas" tracks={favoriteTracks} context="Tus favoritas" empty="Todavía no guardaste canciones. Tocá el corazón de una para tenerla acá." />
+      : selectedView === "downloads"
+        ? <SongList title="Descargadas" tracks={downloaded} context="Descargadas" detail={`${megabytes.toLocaleString("es-AR", { maximumFractionDigits: 1 })} MB`} empty="Descargá canciones para escucharlas sin conexión." />
+      : selectedView === "favorites"
+        ? <SongList title="Tus favoritas" tracks={favoriteTracks} context="Tus favoritas" empty="Guardá canciones en favoritas para encontrarlas acá." />
         : category
-          ? <SongList title={category.name} tracks={counts.get(category.id) ?? []} context={category.name} empty="Esta categoría todavía no tiene canciones." />
+          ? <SongList title={category.name} tracks={counts.get(category.id) ?? []} context={category.name} downloadable empty="Esta categoría todavía no tiene canciones." />
           : <>
             {top.length > 0 && <Shelf title="Más escuchadas">
               <ol className="m-0 grid list-none gap-x-6 p-0 lg:grid-cols-2">
@@ -133,16 +141,22 @@ function CategoryTile({ name, detail, on, art, onClick }: { name: string; detail
 }
 
 /** A titled list of songs with «play» and «shuffle» for all of them. */
-function SongList({ title, tracks, context, empty, className = "" }: { title: string; tracks: PublicTrack[]; context: string; empty: string; className?: string }) {
-  const { playList } = usePlayer();
+function SongList({ title, tracks, context, empty, detail, downloadable, className = "" }: { title: string; tracks: PublicTrack[]; context: string; empty: string; detail?: string; downloadable?: boolean; className?: string }) {
+  const { playList, download, downloadBusy, downloads, offlineEnabled, account } = usePlayer();
   const ids = tracks.map(track => track.id);
   return <section className={`grid content-start gap-3 lg:col-span-12 ${panel} ${className}`}>
     <div className="flex items-center justify-between gap-4">
       <div className="grid min-w-0">
         <h2 className="m-0 truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
-        <p className="m-0 text-sm text-muted">{songCount(tracks.length)}</p>
+        <p className="m-0 text-sm text-muted">{songCount(tracks.length)}{detail && ` · ${detail}`}</p>
       </div>
       {tracks.length > 0 && <div className="flex shrink-0 items-center gap-2">
+        {downloadable && offlineEnabled && tracks.some(track => !downloads[track.id]) &&
+          <button type="button" disabled={account.loading || tracks.some(track => downloadBusy.includes(track.id))}
+            onClick={() => download(tracks)} aria-label={`Descargar ${title}`} title="Descargar categoría"
+            className="grid size-12 place-items-center rounded-full text-muted ring-1 ring-line-strong hover:bg-ink/8 disabled:opacity-50">
+            <ArrowDownToLine size={20} aria-hidden="true" />
+          </button>}
         <button type="button" onClick={() => playList(ids, undefined, context, { shuffle: true })} aria-label={`Escuchar ${title} en orden aleatorio`}
           className="grid size-12 place-items-center rounded-full text-muted ring-1 ring-line-strong transition-[color,scale] duration-150 hover:text-ink active:scale-92 motion-reduce:active:scale-100">
           <Shuffle size={20} aria-hidden="true" />

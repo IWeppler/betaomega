@@ -22,7 +22,7 @@ export function MusicSite({ siteId, siteName, accent, icon, catalog, home = "/",
   // sit under.
   return <div data-theme="musica" className={`${sans.variable} flex min-h-dvh flex-col bg-bg font-text text-ink`}
     style={{ "--color-accent": accent, "--music-bar": preview ? "6.25rem" : "4rem" } as CSSProperties}>
-    <MusicPlayer siteId={siteId} catalog={catalog} home={home}>
+    <MusicPlayer siteId={siteId} catalog={catalog} home={home} offlineEnabled={!preview}>
       <SiteFrame siteName={siteName} icon={icon} home={home} preview={preview}>{children}</SiteFrame>
       <PlayerBar />
       <NowPlaying />

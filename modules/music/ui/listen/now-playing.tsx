@@ -5,7 +5,7 @@ import { ChevronDown, MicVocal, Minimize2 } from "lucide-react";
 import { useEffect, useRef, type RefObject } from "react";
 import { DemoBadge, PlayButton, ProgressBar, TransportRow } from "./controls";
 import { LiveLyrics } from "./lyrics";
-import { Cover, HeartButton } from "./pieces";
+import { Cover, DownloadButton, HeartButton } from "./pieces";
 import { usePlayer } from "./player";
 import { useWide } from "./use-wide";
 
@@ -105,7 +105,10 @@ function PhonePlayer() {
             <h2 className="m-0 truncate font-display text-2xl font-bold tracking-tight">{current.title}</h2>
             <p className="m-0 flex min-w-0 items-center gap-2 text-muted"><span className="truncate">{current.artist}{current.album ? ` · ${current.album}` : ""}</span><DemoBadge /></p>
           </div>
-          <HeartButton track={current} className="-mr-2" />
+          <div className="-mr-2 flex shrink-0">
+            <DownloadButton track={current} />
+            <HeartButton track={current} />
+          </div>
         </div>
         <ProgressBar />
         <TransportRow />

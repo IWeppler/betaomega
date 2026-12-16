@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useDownloads } from "./use-downloads";
 import { useSiteAccount, type SiteAccountState } from "@/platform/accounts/ui/site-account";
 import {
   nextOnEnd, nextOnSkip, nextRepeat, playThreshold, previousOnSkip, shuffled, type PublicCatalog, type PublicTrack, type Repeat,
@@ -27,6 +28,11 @@ export type Player = {
   volume: number;
   setVolume: (volume: number) => void;
   catalog: PublicCatalog;
+  downloads: Readonly<Record<string, { size: number }>>;
+  downloadBusy: readonly string[];
+  offlineEnabled: boolean;
+  download: (tracks: readonly PublicTrack[]) => void;
+  removeDownload: (id: string) => void;
   byId: ReadonlyMap<string, PublicTrack>;
   current?: PublicTrack;
   status: PlayerStatus;
@@ -90,8 +96,12 @@ const read = <T,>(key: string): T | null => {
 };
 const write = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode or full: not kept */ } };
 
-export function MusicPlayer({ siteId, catalog, home = "/", children }: { siteId: string; catalog: PublicCatalog; home?: string; children: ReactNode }) {
+export function MusicPlayer({ siteId, catalog, home = "/", offlineEnabled, children }: { siteId: string; catalog: PublicCatalog; home?: string; offlineEnabled: boolean; children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const offlineUrl = useRef<string | null>(null);
+  useEffect(() => () => {
+    if (offlineUrl.current) URL.revokeObjectURL(offlineUrl.current);
+  }, []);
   const byId = useMemo(() => new Map(catalog.tracks.map(track => [track.id, track])), [catalog]);
   const [order, setOrder] = useState<string[]>([]);
   const [queue, setQueue] = useState<string[]>([]);
@@ -138,12 +148,24 @@ export function MusicPlayer({ siteId, catalog, home = "/", children }: { siteId:
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const fetchGrant = useCallback(async (id: string): Promise<Grant> => {
-    const response = await fetch(`/api/sites/${siteId}/music/stream?track=${id}`, { cache: "no-store", credentials: "same-origin" });
+  const fetchGrant = useCallback(async (id: string, offline = false): Promise<Grant> => {
+    const response = await fetch(`/api/sites/${siteId}/music/stream?track=${id}${offline ? "&offline=1" : ""}`, { cache: "no-store", credentials: "same-origin" });
     const body = await response.json().catch(() => ({})) as Partial<Grant> & { error?: string };
     if (!response.ok || !body.url) throw new Error(body.error || "No se pudo cargar la canción. Revisá tu conexión.");
     return { url: body.url, lyrics: body.lyrics ?? "", demo: typeof body.demo === "number" && body.demo > 0 ? body.demo : null };
   }, [siteId]);
+
+  const downloadGrant = useCallback((id: string) => fetchGrant(id, true), [fetchGrant]);
+  const { downloads, busy, save, remove, load: loadDownload } = useDownloads(siteId, offlineEnabled, catalog.tracks, downloadGrant, say);
+  const download = (tracks: readonly PublicTrack[]) => {
+    if (account.loading) return;
+    if (!account.account) {
+      if (navigator.onLine && !document.querySelector('meta[name="music-offline-shell"]')) window.location.href = signInHref(account);
+      else say("Conectate para descargar canciones.");
+      return;
+    }
+    void save(tracks);
+  };
 
   /**
    * A tap is the browser's permission to play. The address arrives after a request, too late for iPhone's taste, so a tap first plays the empty
@@ -171,8 +193,17 @@ export function MusicPlayer({ siteId, catalog, home = "/", children }: { siteId:
     try {
       const pending = prefetched.current.get(id);
       prefetched.current.delete(id);
-      const grant = await (pending ?? fetchGrant(id)).catch(() => fetchGrant(id));
-      if (token !== loadToken.current) return;
+      const local = await loadDownload(id).catch(() => null);
+      const url = local ? URL.createObjectURL(local.audio) : null;
+      const grant = local && url
+        ? { url, lyrics: local.lyrics, demo: null }
+        : await (pending?.catch(() => fetchGrant(id)) ?? fetchGrant(id));
+      if (token !== loadToken.current) {
+        if (url) URL.revokeObjectURL(url);
+        return;
+      }
+      if (offlineUrl.current) URL.revokeObjectURL(offlineUrl.current);
+      offlineUrl.current = url;
       setLyrics(all => ({ ...all, [id]: grant.lyrics }));
       demoRef.current = grant.demo;
       setDemo(grant.demo);
@@ -188,7 +219,7 @@ export function MusicPlayer({ siteId, catalog, home = "/", children }: { siteId:
       setStatus("error");
       say((error as Error).message || "No se pudo reproducir la canción.");
     }
-  }, [byId, fetchGrant, say]);
+  }, [byId, fetchGrant, loadDownload, say]);
 
   const playList: Player["playList"] = (ids, startId, from, options) => {
     const list = ids.filter(id => byId.has(id));
@@ -293,7 +324,7 @@ export function MusicPlayer({ siteId, catalog, home = "/", children }: { siteId:
           method: "POST", keepalive: true, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trackId: track.id }),
         }).catch(() => undefined);
       }
-      if (!mark.prefetched && limit === null && duration - time < 20) {
+      if (!offlineUrl.current && !mark.prefetched && limit === null && duration - time < 20) {
         mark.prefetched = true;
         const after = nextOnEnd(list.length, at, mode);
         if (after !== null && list[after]) {
@@ -436,6 +467,7 @@ export function MusicPlayer({ siteId, catalog, home = "/", children }: { siteId:
     siteId, songHref: track => `${base}/cancion/${track.slug}`, homeHref: base || "/",
     upNext: queue.slice(index + 1, index + 6).map(id => byId.get(id)).filter((track): track is PublicTrack => Boolean(track)), volume, setVolume, catalog, byId, current, status, shuffle, repeat, context, lyrics: current ? lyrics[current.id] : undefined, open, setOpen,
     playList, toggle, jump, audioTime, next, previous, seek, toggleShuffle, cycleRepeat,
+    downloads, downloadBusy: busy, offlineEnabled, download, removeDownload: id => void remove(id),
     account, favorites, isFavorite: id => favoriteSet.has(id), toggleFavorite, recent, notice, say,
     demo, demoEnded, closeDemo,
   };

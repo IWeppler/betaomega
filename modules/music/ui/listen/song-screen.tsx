@@ -6,7 +6,7 @@ import { useState } from "react";
 import { formatDuration } from "../../domain/catalog";
 import { albumOrder, relatedTracks } from "../../domain/player";
 import { LyricLines, useActiveLine, useParsed } from "./lyrics";
-import { Cover, HeartButton, TrackRow } from "./pieces";
+import { Cover, DownloadButton, HeartButton, TrackRow } from "./pieces";
 import { usePlayer } from "./player";
 
 /** Bento boxes on a computer; on a phone the content runs edge to edge as before. */
@@ -56,6 +56,7 @@ export function SongScreen({ trackId, lyrics: text }: { trackId: string; lyrics:
             {playing ? <Pause size={20} fill="currentColor" aria-hidden="true" /> : <Play size={20} fill="currentColor" aria-hidden="true" />}
             {playing ? "Pausar" : "Reproducir"}
           </button>
+          <DownloadButton track={track} />
           <HeartButton track={track} className="ring-1 ring-line-strong" />
           {hasLyrics && <button type="button" onClick={showLyrics}
             className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold text-ink ring-1 ring-line-strong transition-[background-color,scale] duration-150 hover:bg-ink/10 active:scale-95 motion-reduce:active:scale-100">

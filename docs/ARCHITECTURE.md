@@ -56,7 +56,7 @@ Una **plataforma multisitio**: un mismo cliente tiene varios negocios y cada uno
 - `proxy.ts` corre en **Node** (default de Next 16). Next avisa que el proxy no debe depender de variables compartidas: el cache de 30 s **solo acelera**, una instancia fría vuelve a consultar.
 - Un host desconocido (localhost, la IP de la tablet de la tienda, previews) recibe el sitio por defecto (`DEFAULT_SITE`, por defecto `nekurel`).
 - Un sitio con `active = false` se está preparando (se prende y se apaga desde el panel, en «Aplicaciones», `modules/apps`, donde también se elige con `listed` si aparece en la página de apps del host del panel): el panel lo administra (`listPanelSites`, `getPanelSite`) y el público no lo alcanza, ni por su dominio ni por sus APIs públicas (`listSites`, `getSite`).
-- El matcher excluye `api/`, `_next/`, `favicon.ico`, los service workers (`sw.js`, `panel-sw.js`, `yakuchil-sw.js`) e imágenes para servirlos desde su dirección original. **Toda ruta reescrita lleva prefijo**, así ningún árbol interno es alcanzable desde otro host.
+- El matcher excluye `api/`, `_next/`, `favicon.ico`, los service workers (`sw.js`, `panel-sw.js`, `yakuchil-sw.js`, `music-sw.js`) e imágenes para servirlos desde su dirección original. **Toda ruta reescrita lleva prefijo**, así ningún árbol interno es alcanzable desde otro host.
 - La tienda de Ñekurel construye sus precios desde `modules/herbal/`, recalculando los tónicos y aplicando promociones. Al preparar un pedido por WhatsApp, `/api/sites/<site>/herbal/order` vuelve a leer sin caché y calcula el mensaje en el servidor; el navegador envía productos, cantidades y datos de entrega. Ver [integración de precios](nekurel-integracion-precios.md).
 - La URL canónica de cada sitio (`site.url`) se usa para metadata, sitemap, `robots.txt` y enlaces compartidos.
 
@@ -202,7 +202,7 @@ Los íconos de las aplicaciones y la tarjeta social de Ñekurel están prerender
 - **BetaOmega** es la app: `app/panel/manifest.webmanifest`, `public/panel-sw.js`, íconos `betayomega-*`.
 - **Yakuchil** usa el manifiesto de productos y su propio service worker (`public/yakuchil-sw.js`). La PWA instalada ofrece el aviso diario debajo del Zanshei en la portada. La app y el cron de Vercel leen la misma selección de `advice_daily_cards`, que guarda el texto del día una vez elegido. `advice_push_subscriptions` guarda las suscripciones por sitio, sin requerir una cuenta, y registra el último día en que se intentó enviar a cada dispositivo. El cron de producción usa `CRON_SECRET` y las claves `VAPID_*` del proyecto.
 - Los sitios públicos tienen `manifest.webmanifest` e íconos propios (Ñekurel se usa en la tablet de la tienda; los de recetas y productos son instalables). Instalar es opcional y no debe ser requisito de ningún flujo.
-- Los service workers solo se registran en producción.
+- Los service workers se registran en producción. Hāzsheiel registra `music-sw.js` cuando se solicita una descarga. Se puede activar también en desarrollo para probar la escucha sin conexión.
 
 ## 9. Variables de entorno
 

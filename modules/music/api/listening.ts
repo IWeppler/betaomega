@@ -3,7 +3,7 @@ import { isAdmin, sameOrigin } from "@/platform/auth/server";
 import { getPanelSite, getSite } from "@/platform/sites/server";
 import { isMusicId } from "../domain/catalog";
 import { cleanDemoEvent } from "../domain/metrics";
-import { favoritesOf, grantStream, listenerOf, recordPlay, setFavorite } from "../data/listening";
+import { favoritesOf, grantStream, listenerOf, publicCatalog, recordPlay, setFavorite } from "../data/listening";
 import { markDemo, markDemoReturn } from "../data/metrics";
 
 // What the public site of a music site asks while someone listens (docs/PATTERNS.md, pattern 8): each song's signed address, the plays and the
@@ -45,10 +45,18 @@ async function trackOf(request: Request) {
 export async function getStream(request: Request, context: SiteContext) {
   const site = await listeningSite(context);
   if (!site) return fail(404, "Sitio no encontrado.");
-  const trackId = new URL(request.url).searchParams.get("track");
+  const params = new URL(request.url).searchParams;
+  if (params.get("offline") === "library") {
+    try {
+      const catalog = await publicCatalog(site.id);
+      return Response.json({ trackIds: catalog.tracks.map(track => track.id) }, { headers: noStore });
+    } catch (error) { return failure(error, "verificar las descargas"); }
+  }
+  const trackId = params.get("track");
   if (!isMusicId(trackId)) return fail(400, "Canción inválida.");
   try {
     const account = await siteAccountOf(request, site.id);
+    if (params.get("offline") === "1" && !account) return fail(401, "Ingresá para descargar canciones.");
     const grant = await grantStream(site.id, trackId, listenerOf(account?.id ?? null, addressOf(request)), streamsPerHour, Boolean(account));
     if (grant.status === "missing") return fail(404, "Esta canción ya no está disponible.");
     if (grant.status !== "ok") return fail(429, "Escuchaste muchas canciones seguidas. Probá de nuevo en un rato.");
