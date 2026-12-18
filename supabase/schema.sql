@@ -2691,7 +2691,7 @@ on conflict (domain) do nothing;
 
 -- Diccionario de Iqusion (modules/dictionary). Phase I1, step 2 of docs/ROADMAP.md: one row per entry, a word in yhwhnez with its meaning in
 -- Spanish and its kind. A table and not an app_data document: entries are many, are edited one at a time by several people, and a duplicate must
--- be refused by the base. The kinds repeat `wordKinds` of modules/dictionary/domain/entry.ts (a test keeps them equal).
+-- be refused by the base. The final kind constraint below follows `wordKinds` of modules/dictionary/domain/entry.ts.
 create table if not exists public.dictionary_entries (
   id uuid primary key default gen_random_uuid(),
   site_id text not null references public.sites (id),
@@ -3134,3 +3134,9 @@ alter table public.advice_daily_cards enable row level security;
 alter table public.advice_push_subscriptions enable row level security;
 revoke all on public.advice_daily_cards, public.advice_push_subscriptions from anon, authenticated;
 grant select, insert, update, delete on public.advice_daily_cards, public.advice_push_subscriptions to service_role;
+
+-- Replace the previous kind check on existing Iqusion tables as well as fresh ones.
+alter table public.dictionary_entries
+  drop constraint if exists dictionary_entries_kind_check,
+  add constraint dictionary_entries_kind_check check (kind in ('sustantivo', 'verbo', 'adjetivo', 'adverbio', 'pronombre', 'preposicion', 'conjuncion', 'conector', 'articulo', 'interjeccion', 'numero', 'frase')) not valid;
+alter table public.dictionary_entries validate constraint dictionary_entries_kind_check;

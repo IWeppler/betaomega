@@ -23,7 +23,11 @@ test("la tabla del diccionario es de un sitio y solo entra el servidor", () => {
 
 test("la base acepta los mismos tipos de palabra y los mismos largos que el dominio", () => {
   const body = tables[0].body;
-  assert.ok(body.includes(`kind in (${wordKindIds.map(kind => `'${kind}'`).join(", ")})`));
+  const kinds = wordKindIds.map(kind => `'${kind}'`).join(", ");
+  assert.ok(schema.slice(end).includes(`alter table public.dictionary_entries
+  drop constraint if exists dictionary_entries_kind_check,
+  add constraint dictionary_entries_kind_check check (kind in (${kinds})) not valid;
+alter table public.dictionary_entries validate constraint dictionary_entries_kind_check;`));
   assert.ok(body.includes(`char_length(word) between 0 and ${entryLimits.word}`));
   assert.ok(body.includes(`char_length(meaning) between 1 and ${entryLimits.meaning}`));
   assert.ok(body.includes(`char_length(note) <= ${entryLimits.note}`));

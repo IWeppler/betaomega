@@ -10,6 +10,7 @@ export const wordKinds = [
   { id: "pronombre", label: "Pronombre", plural: "Pronombres" },
   { id: "preposicion", label: "Preposición", plural: "Preposiciones" },
   { id: "conjuncion", label: "Conjunción", plural: "Conjunciones" },
+  { id: "conector", label: "Conector", plural: "Conectores" },
   { id: "articulo", label: "Artículo", plural: "Artículos" },
   { id: "interjeccion", label: "Interjección", plural: "Interjecciones" },
   { id: "numero", label: "Número", plural: "Números" },

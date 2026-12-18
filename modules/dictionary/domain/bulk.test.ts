@@ -30,6 +30,8 @@ test("entiende el tipo escrito de varias formas", () => {
   assert.equal(parseKind("Sustantivo"), "sustantivo");
   assert.equal(parseKind("VERBOS"), "verbo");
   assert.equal(parseKind("preposición"), "preposicion");
+  assert.equal(parseKind("Conector"), "conector");
+  assert.equal(parseKind("CONECTORES"), "conector");
   assert.equal(parseKind("adj."), "adjetivo");
   assert.equal(parseKind("loc"), "frase");
   assert.equal(parseKind("cosa"), null);
